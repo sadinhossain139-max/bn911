@@ -1,0 +1,528 @@
+import type {
+  CrashBet,
+  CrashRound,
+  Game,
+  GameCategory,
+  GameSession,
+  HeroSlide,
+  KycStatus,
+  LiveWinner,
+  NotificationItem,
+  PaginatedResponse,
+  PaymentMethod,
+  Promotion,
+  Provider,
+  ResponsibleGamingSettings,
+  Transaction,
+  TransactionStatus,
+  TransactionType,
+  UserProfile,
+  VipTier,
+  WalletBalance,
+} from "./types";
+
+const ACCESS_TOKEN_KEY = "bn911_access_token";
+const REFRESH_TOKEN_KEY = "bn911_refresh_token";
+
+function getBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
+    "http://localhost:8000"
+  );
+}
+
+export function getStoredAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getStoredRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function storeAuthTokens(accessToken: string, refreshToken: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+export function clearAuthTokens(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+function createIdempotencyKey(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function parseErrorMessage(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as {
+      detail?: string | Array<{ msg?: string }>;
+      error?: { message?: string; details?: Array<{ msg?: string }> };
+    };
+    if (data.error?.message) {
+      if (data.error.details && data.error.details.length > 0 && data.error.details[0]?.msg) {
+        return data.error.details[0].msg;
+      }
+      return data.error.message;
+    }
+    if (typeof data.detail === "string") return data.detail;
+    if (Array.isArray(data.detail) && data.detail[0]?.msg) {
+      return data.detail[0].msg;
+    }
+  } catch {
+    // fallback below
+  }
+  return `Request failed with status ${response.status}.`;
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function attemptSilentRefresh(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    const refreshToken = getStoredRefreshToken();
+    if (!refreshToken) {
+      clearAuthTokens();
+      return false;
+    }
+
+    try {
+      const resp = await fetch(`${getBaseUrl()}/api/v1/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!resp.ok) {
+        clearAuthTokens();
+        return false;
+      }
+      const data = (await resp.json()) as {
+        access_token: string;
+        refresh_token: string;
+      };
+      storeAuthTokens(data.access_token, data.refresh_token);
+      return true;
+    } catch {
+      clearAuthTokens();
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  auth?: boolean;
+  headers?: Record<string, string>;
+  retried?: boolean;
+}
+
+async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  const { method = "GET", body, auth = false, headers = {}, retried = false } = options;
+
+  const finalHeaders: Record<string, string> = {
+    ...headers,
+  };
+  if (body !== undefined) {
+    finalHeaders["Content-Type"] = "application/json";
+  }
+
+  if (auth) {
+    const token = getStoredAccessToken();
+    if (token) {
+      finalHeaders["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
+  const resp = await fetch(`${getBaseUrl()}${path}`, {
+    method,
+    headers: finalHeaders,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (resp.status === 401 && auth && !retried) {
+    const refreshed = await attemptSilentRefresh();
+    if (refreshed) {
+      return apiRequest<T>(path, { ...options, retried: true });
+    }
+  }
+
+  if (!resp.ok) {
+    throw new Error(await parseErrorMessage(resp));
+  }
+
+  if (resp.status === 204) {
+    return undefined as T;
+  }
+
+  return (await resp.json()) as T;
+}
+
+export interface LiveAuthResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: "bearer";
+  expires_in: number;
+  user: UserProfile;
+}
+
+// ---------------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------------
+
+export async function liveLogin(payload: {
+  identifier: string;
+  password: string;
+  rememberMe?: boolean;
+}): Promise<LiveAuthResponse> {
+  const res = await apiRequest<LiveAuthResponse>("/api/v1/auth/login", {
+    method: "POST",
+    body: {
+      identifier: payload.identifier,
+      password: payload.password,
+      remember_me: Boolean(payload.rememberMe),
+    },
+  });
+  storeAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function liveRegister(payload: {
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+  isAgeVerified: boolean;
+  acceptedTerms: boolean;
+}): Promise<LiveAuthResponse> {
+  const res = await apiRequest<LiveAuthResponse>("/api/v1/auth/register", {
+    method: "POST",
+    body: {
+      username: payload.username,
+      email: payload.email,
+      phone: payload.phone,
+      password: payload.password,
+      is_age_verified: payload.isAgeVerified,
+      accepted_terms: payload.acceptedTerms,
+    },
+  });
+  storeAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function liveLogout(): Promise<void> {
+  const refreshToken = getStoredRefreshToken();
+  try {
+    await apiRequest("/api/v1/auth/logout", {
+      method: "POST",
+      auth: true,
+      body: refreshToken ? { refresh_token: refreshToken } : {},
+    });
+  } catch {
+    // Always clear local tokens on sign-out even if token already expired
+  } finally {
+    clearAuthTokens();
+  }
+}
+
+export async function liveGetMe(): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/v1/auth/me", { auth: true });
+}
+
+// ---------------------------------------------------------------------------
+// Catalog, Lobby & Crash
+// ---------------------------------------------------------------------------
+
+export async function liveGetGames(params?: {
+  category?: GameCategory;
+  provider?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<Game>> {
+  const qs = new URLSearchParams();
+  if (params?.category) qs.set("category", params.category);
+  if (params?.provider && params.provider !== "all") qs.set("provider", params.provider);
+  if (params?.search) qs.set("search", params.search);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<PaginatedResponse<Game>>(`/api/v1/games${suffix}`);
+}
+
+export async function liveGetGameBySlug(slug: string): Promise<Game | null> {
+  try {
+    return await apiRequest<Game>(`/api/v1/games/${encodeURIComponent(slug)}`);
+  } catch {
+    return null;
+  }
+}
+
+export async function liveGetRelatedGames(
+  slug: string,
+  limit = 6
+): Promise<Game[]> {
+  return apiRequest<Game[]>(
+    `/api/v1/games/${encodeURIComponent(slug)}/related?limit=${limit}`
+  );
+}
+
+export async function liveGetProviders(): Promise<Provider[]> {
+  return apiRequest<Provider[]>("/api/v1/providers");
+}
+
+export async function liveGetHeroSlides(): Promise<HeroSlide[]> {
+  return apiRequest<HeroSlide[]>("/api/v1/lobby/hero-slides");
+}
+
+export async function liveGetLiveWinners(): Promise<LiveWinner[]> {
+  return apiRequest<LiveWinner[]>("/api/v1/lobby/live-winners");
+}
+
+export async function liveGetJackpotPool(): Promise<{
+  amountBDT: number;
+  updatedAt: string;
+}> {
+  return apiRequest<{ amountBDT: number; updatedAt: string }>(
+    "/api/v1/lobby/jackpot"
+  );
+}
+
+export async function liveGetCrashHistory(): Promise<CrashRound[]> {
+  return apiRequest<CrashRound[]>("/api/v1/crash/history");
+}
+
+export async function liveGetCrashLiveBets(): Promise<CrashBet[]> {
+  return apiRequest<CrashBet[]>("/api/v1/crash/live-bets");
+}
+
+export function getLiveCrashStreamUrl(): string {
+  return `${getBaseUrl()}/api/v1/crash/stream`;
+}
+
+// ---------------------------------------------------------------------------
+// Sessions & Sandbox Bet
+// ---------------------------------------------------------------------------
+
+export async function liveLaunchGameSession(slug: string): Promise<GameSession> {
+  const device =
+    typeof window !== "undefined" && window.innerWidth < 768
+      ? "mobile"
+      : "desktop";
+  return apiRequest<GameSession>(
+    `/api/v1/games/${encodeURIComponent(slug)}/session`,
+    {
+      method: "POST",
+      auth: true,
+      body: { device },
+    }
+  );
+}
+
+export async function livePlaceMockBet(payload: {
+  gameSlug: string;
+  amountBDT: number;
+}): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
+    "/api/v1/games/sandbox-bet",
+    {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Wallet
+// ---------------------------------------------------------------------------
+
+export async function liveGetBalance(): Promise<WalletBalance> {
+  return apiRequest<WalletBalance>("/api/v1/wallet/balance", { auth: true });
+}
+
+export async function liveGetTransactions(params?: {
+  type?: TransactionType | "all";
+  status?: TransactionStatus | "all";
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<Transaction>> {
+  const qs = new URLSearchParams();
+  if (params?.type) qs.set("type", params.type);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<PaginatedResponse<Transaction>>(
+    `/api/v1/wallet/transactions${suffix}`,
+    { auth: true }
+  );
+}
+
+export async function liveCreateDeposit(payload: {
+  amountBDT: number;
+  method: PaymentMethod;
+  accountRef: string;
+}): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
+    "/api/v1/wallet/deposit",
+    {
+      method: "POST",
+      auth: true,
+      headers: { "Idempotency-Key": createIdempotencyKey("dep") },
+      body: payload,
+    }
+  );
+}
+
+export async function liveCreateWithdraw(payload: {
+  amountBDT: number;
+  method: PaymentMethod;
+  accountRef: string;
+}): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
+    "/api/v1/wallet/withdraw",
+    {
+      method: "POST",
+      auth: true,
+      headers: { "Idempotency-Key": createIdempotencyKey("wdr") },
+      body: payload,
+    }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Responsible Gaming
+// ---------------------------------------------------------------------------
+
+export async function liveGetResponsibleGamingSettings(): Promise<ResponsibleGamingSettings> {
+  return apiRequest<ResponsibleGamingSettings>("/api/v1/responsible-gaming", {
+    auth: true,
+  });
+}
+
+export async function liveUpdateResponsibleGamingLimits(
+  settings: Partial<ResponsibleGamingSettings>
+): Promise<ResponsibleGamingSettings> {
+  return apiRequest<ResponsibleGamingSettings>(
+    "/api/v1/responsible-gaming/limits",
+    {
+      method: "PATCH",
+      auth: true,
+      body: settings,
+    }
+  );
+}
+
+export async function liveActivateCoolingOff(
+  duration: "24h" | "7d" | "30d"
+): Promise<ResponsibleGamingSettings> {
+  return apiRequest<ResponsibleGamingSettings>(
+    "/api/v1/responsible-gaming/cooling-off",
+    {
+      method: "POST",
+      auth: true,
+      body: { duration },
+    }
+  );
+}
+
+export async function liveActivateSelfExclusion(
+  duration: "6m" | "1y" | "5y",
+  confirmedConsequences: boolean
+): Promise<ResponsibleGamingSettings> {
+  return apiRequest<ResponsibleGamingSettings>(
+    "/api/v1/responsible-gaming/self-exclude",
+    {
+      method: "POST",
+      auth: true,
+      body: { duration, confirmedConsequences },
+    }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Engagement (Promotions, VIP, KYC, Notifications, Support)
+// ---------------------------------------------------------------------------
+
+export async function liveGetPromotions(): Promise<Promotion[]> {
+  return apiRequest<Promotion[]>("/api/v1/promotions");
+}
+
+export async function liveClaimPromotion(slug: string): Promise<void> {
+  await apiRequest(`/api/v1/promotions/${encodeURIComponent(slug)}/claim`, {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function liveGetVipTiers(): Promise<VipTier[]> {
+  return apiRequest<VipTier[]>("/api/v1/vip/tiers");
+}
+
+export async function liveSubmitKyc(payload: {
+  documentType: "nid" | "passport" | "driving_license";
+  fullName: string;
+  documentNumber: string;
+}): Promise<{ kycStatus: KycStatus; message: string }> {
+  return apiRequest<{ kycStatus: KycStatus; message: string }>(
+    "/api/v1/kyc/submit",
+    {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveGetNotifications(): Promise<NotificationItem[]> {
+  return apiRequest<NotificationItem[]>("/api/v1/notifications", { auth: true });
+}
+
+export async function liveMarkNotificationRead(
+  notificationId: string
+): Promise<NotificationItem> {
+  return apiRequest<NotificationItem>(
+    `/api/v1/notifications/${encodeURIComponent(notificationId)}/read`,
+    {
+      method: "PATCH",
+      auth: true,
+    }
+  );
+}
+
+export async function liveMarkAllNotificationsRead(): Promise<{
+  updatedCount: number;
+}> {
+  return apiRequest<{ updatedCount: number }>("/api/v1/notifications/read-all", {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function liveCreateSupportTicket(payload: {
+  topic: "wallet" | "kyc" | "technical" | "responsible_gaming" | "other";
+  subject?: string;
+  message: string;
+}): Promise<{ reference: string }> {
+  return apiRequest<{ reference: string }>("/api/v1/support/tickets", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}

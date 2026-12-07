@@ -1,0 +1,220 @@
+/**
+ * BN911 Platform Data Contracts
+ * Strict TypeScript domain models for games, wallet, crash arena, promotions,
+ * VIP tiers, user profile, responsible gaming, and mock API responses.
+ */
+
+export type GameCategory =
+  | "all"
+  | "casino"
+  | "slots"
+  | "live-casino"
+  | "crash"
+  | "sports";
+
+export type PlayableGameCategory = Exclude<GameCategory, "all">;
+
+export type GameBadge = "NEW" | "HOT" | "EXCLUSIVE";
+
+export type Volatility = "Low" | "Medium" | "High";
+
+export interface Game {
+  id: string;
+  slug: string;
+  title: string;
+  provider: string;
+  providerSlug: string;
+  category: PlayableGameCategory;
+  thumbnailUrl: string;
+  accentColor: string;
+  /** Return to Player percentage, e.g. 96.5 */
+  rtp: number;
+  volatility: Volatility;
+  badge?: GameBadge;
+  isFeatured: boolean;
+  isPopular: boolean;
+  minBetBDT: number;
+  maxBetBDT: number;
+  /** Internal presentation-layer mock frame path: /mock-frame/${slug} */
+  launchUrl: string;
+  description: string;
+  rulesSummary: string;
+}
+
+export interface Provider {
+  id: string;
+  slug: string;
+  name: string;
+  gameCount: number;
+}
+
+export type HeroSlideTheme = "cyan" | "gold" | "violet";
+
+export interface HeroSlide {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  theme: HeroSlideTheme;
+}
+
+export interface LiveWinner {
+  id: string;
+  playerMasked: string;
+  gameTitle: string;
+  gameSlug: string;
+  betBDT: number;
+  payoutBDT: number;
+  multiplier: number;
+  timestamp: string;
+}
+
+export interface CrashRound {
+  id: string;
+  roundNumber: number;
+  multiplier: number;
+  timestamp: string;
+}
+
+export type CrashBetStatus = "active" | "cashed_out" | "busted";
+
+export interface CrashBet {
+  id: string;
+  playerMasked: string;
+  betBDT: number;
+  cashoutMultiplier: number | null;
+  payoutBDT: number | null;
+  status: CrashBetStatus;
+}
+
+export interface WalletBalance {
+  availableBDT: number;
+  bonusBDT: number;
+  lockedBDT: number;
+  currency: "BDT";
+  lastSyncedAt: string;
+}
+
+export type PaymentMethod =
+  | "bkash"
+  | "nagad"
+  | "rocket"
+  | "bank"
+  | "card"
+  | "crypto";
+
+export type TransactionType =
+  | "deposit"
+  | "withdraw"
+  | "bet"
+  | "win"
+  | "bonus";
+
+export type TransactionStatus =
+  | "completed"
+  | "pending"
+  | "processing"
+  | "failed";
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  method?: PaymentMethod;
+  amountBDT: number;
+  status: TransactionStatus;
+  reference: string;
+  createdAt: string;
+  note?: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export type PromotionCategory =
+  | "welcome"
+  | "reload"
+  | "cashback"
+  | "tournament";
+
+export interface Promotion {
+  id: string;
+  slug: string;
+  title: string;
+  category: PromotionCategory;
+  badge?: string;
+  headlineAmount: string;
+  summary: string;
+  wageringRequirement: string;
+  minDepositBDT: number;
+  expiresAt: string;
+  terms: string[];
+}
+
+export type VipTierName =
+  | "Bronze"
+  | "Silver"
+  | "Gold"
+  | "Platinum"
+  | "Diamond";
+
+export interface VipTier {
+  name: VipTierName;
+  minWagerBDT: number;
+  cashbackPercent: number;
+  weeklyBonusBDT: number;
+  dailyWithdrawLimitBDT: number;
+  dedicatedHost: boolean;
+  birthdayGiftBDT: number;
+  perks: string[];
+}
+
+export type KycStatus = "unverified" | "pending" | "verified";
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  vipTier: VipTierName;
+  vipProgressPercent: number;
+  totalWageredBDT: number;
+  kycStatus: KycStatus;
+  isAgeVerified: boolean;
+  joinedAt: string;
+}
+
+export interface ResponsibleGamingSettings {
+  dailyDepositLimitBDT: number | null;
+  weeklyLossLimitBDT: number | null;
+  dailyWagerLimitBDT: number | null;
+  sessionReminderMinutes: number;
+  coolingOffUntil: string | null;
+  selfExcludedUntil: string | null;
+}
+
+export type NotificationCategory = "wallet" | "promo" | "system" | "safety";
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+  category: NotificationCategory;
+}
+
+export interface GameSession {
+  sessionId: string;
+  gameSlug: string;
+  launchUrl: string;
+  expiresAt: string;
+  serverBalanceBDT: number;
+}

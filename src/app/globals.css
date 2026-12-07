@@ -1,0 +1,213 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  .dark {
+    color-scheme: dark;
+
+    /* Core surfaces */
+    --background: 220 29% 6.1%; /* #0B0E14 */
+    --foreground: 210 40% 98%; /* #F8FAFC */
+
+    --card: 223.3 31% 11.4%; /* #141926 */
+    --card-foreground: 210 40% 98%; /* #F8FAFC */
+
+    --popover: 221.7 29.1% 15.5%; /* #1C2333 */
+    --popover-foreground: 210 40% 98%; /* #F8FAFC */
+
+    /* Brand & semantic accents */
+    --primary: 186.1 100% 50%; /* #00E5FF */
+    --primary-foreground: 220 29% 6.1%; /* #0B0E14 (WCAG AA contrast) */
+
+    --secondary: 221.7 29.1% 15.5%; /* #1C2333 */
+    --secondary-foreground: 210 40% 98%; /* #F8FAFC */
+
+    --muted: 221.7 29.1% 15.5%; /* #1C2333 */
+    --muted-foreground: 215 20.2% 65.1%; /* #94A3B8 */
+
+    --accent: 221.7 29.1% 15.5%; /* #1C2333 */
+    --accent-foreground: 210 40% 98%; /* #F8FAFC */
+
+    --gold: 43.9 89.9% 61%; /* #F5C542 */
+    --gold-foreground: 220 29% 6.1%; /* #0B0E14 */
+
+    --success: 142.1 70.6% 45.3%; /* #22C55E */
+    --success-foreground: 220 29% 6.1%; /* #0B0E14 */
+
+    --destructive: 0 84.2% 60.2%; /* #EF4444 */
+    --destructive-foreground: 210 40% 98%; /* #F8FAFC */
+
+    /* Borders & focus rings */
+    --border: 220 30.8% 21%; /* #253046 */
+    --input: 220 30.8% 21%; /* #253046 */
+    --ring: 186.1 100% 50%; /* #00E5FF */
+
+    /* Radii: 12px cards, 8px buttons */
+    --radius: 0.75rem;
+    --radius-button: 0.5rem;
+  }
+
+  /* Responsible Gaming calm theme: muted slate-teal, reduced glare, zero neon glow */
+  .rg-calm-theme {
+    --background: 218 22% 10%;
+    --foreground: 210 24% 88%;
+
+    --card: 218 20% 14%;
+    --card-foreground: 210 24% 88%;
+
+    --popover: 218 19% 18%;
+    --popover-foreground: 210 24% 88%;
+
+    --primary: 186 38% 48%;
+    --primary-foreground: 218 28% 10%;
+
+    --secondary: 218 18% 18%;
+    --secondary-foreground: 210 22% 86%;
+
+    --muted: 218 18% 18%;
+    --muted-foreground: 215 16% 62%;
+
+    --accent: 218 18% 20%;
+    --accent-foreground: 210 24% 88%;
+
+    --gold: 42 46% 58%;
+    --gold-foreground: 218 28% 10%;
+
+    --success: 148 38% 46%;
+    --success-foreground: 218 28% 10%;
+
+    --destructive: 0 56% 56%;
+    --destructive-foreground: 210 24% 94%;
+
+    --border: 218 18% 24%;
+    --input: 218 18% 24%;
+    --ring: 186 38% 48%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display tracking-tight;
+  }
+
+  /* Accessible WCAG AA keyboard focus rings */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Tabular Space Grotesk for jitter-free BDT balances & multipliers */
+  .font-numeric {
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+
+  /* Subtle cyan hover border glow for interactive cards */
+  .card-glow {
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease,
+      transform 200ms ease;
+  }
+
+  .card-glow:hover,
+  .card-glow:focus-within {
+    border-color: #00e5ff;
+    box-shadow:
+      0 0 0 1px rgba(0, 229, 255, 0.3),
+      0 8px 24px -6px rgba(0, 229, 255, 0.22);
+  }
+
+  /* Suppress neon glow inside Responsible Gaming calm scope */
+  .rg-calm-theme .card-glow,
+  .rg-calm-theme .card-glow:hover,
+  .rg-calm-theme .card-glow:focus-within {
+    border-color: hsl(var(--border));
+    box-shadow: none;
+  }
+
+  /* Clean thin dark scrollbar */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.6);
+  }
+
+  /* Live Winners horizontal marquee */
+  .animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: bn911-marquee 32s linear infinite;
+    will-change: transform;
+  }
+
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes bn911-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,400 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Bell,
+  CheckCheck,
+  Crown,
+  Headphones,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  Shield,
+  ShieldCheck,
+  Wallet,
+  X,
+  Zap,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { WalletChip } from "@/components/wallet/WalletChip";
+import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/useAppStore";
+
+export interface TopBarProps {
+  onOpenMobileMenu: () => void;
+}
+
+export function TopBar({ onOpenMobileMenu }: TopBarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const isAuthenticated = useAppStore((state) => state.isAuthenticated);
+  const user = useAppStore((state) => state.user);
+  const signOut = useAppStore((state) => state.signOut);
+  const globalSearch = useAppStore((state) => state.globalSearch);
+  const setGlobalSearch = useAppStore((state) => state.setGlobalSearch);
+  const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
+  const notifications = useAppStore((state) => state.notifications);
+  const markNotificationRead = useAppStore(
+    (state) => state.markNotificationRead
+  );
+  const markAllNotificationsRead = useAppStore(
+    (state) => state.markAllNotificationsRead
+  );
+
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const [avatarOpen, setAvatarOpen] = React.useState(false);
+
+  const notifRef = React.useRef<HTMLDivElement>(null);
+  const avatarRef = React.useRef<HTMLDivElement>(null);
+
+  const unreadCount = React.useMemo(
+    () => notifications.filter((item) => !item.read).length,
+    [notifications]
+  );
+
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (avatarRef.current && !avatarRef.current.contains(target)) {
+        setAvatarOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNotifOpen(false);
+        setAvatarOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setGlobalSearch(value);
+    if (value.trim().length > 0 && pathname !== "/") {
+      router.push("/");
+    }
+  };
+
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pathname !== "/") {
+      router.push("/");
+    }
+  };
+
+  const handleDepositClick = () => {
+    setDepositModalOpen(true);
+  };
+
+  const handleSignOut = () => {
+    setAvatarOpen(false);
+    signOut();
+    router.push("/auth/login");
+  };
+
+  const initials = user?.displayName
+    ? user.displayName
+        .split(/\s+/)
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "BN";
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-md">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-6">
+        {/* Left: mobile menu + brand mark */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-elevated text-foreground transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <Link
+            href="/"
+            className="group flex items-center gap-2.5 rounded-btn py-1 focus-visible:outline-none"
+            aria-label="BN911 Home"
+          >
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-btn border border-primary/40 bg-primary/15 text-primary shadow-sm shadow-primary/20 transition-colors group-hover:bg-primary/20">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+              <Zap
+                className="absolute h-2.5 w-2.5 fill-primary text-primary"
+                aria-hidden="true"
+              />
+            </span>
+            <span className="font-display text-xl font-bold tracking-tight text-foreground">
+              BN<span className="text-primary">911</span>
+            </span>
+          </Link>
+        </div>
+
+        {/* Center: global search */}
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="hidden max-w-md flex-1 md:block"
+        >
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={globalSearch}
+              onChange={handleSearchChange}
+              placeholder="Search games, providers, slots, crash..."
+              aria-label="Search games and providers"
+              className="pl-9 pr-8"
+            />
+            {globalSearch ? (
+              <button
+                type="button"
+                onClick={() => setGlobalSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </form>
+
+        {/* Right: wallet, deposit, notifications, avatar OR auth actions */}
+        {isAuthenticated && user ? (
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <WalletChip />
+
+            <Button
+              variant="primary"
+              size="md"
+              onClick={handleDepositClick}
+              className="px-3 sm:px-4"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Deposit</span>
+            </Button>
+
+            {/* Notification Bell Popover */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((prev) => !prev);
+                  setAvatarOpen(false);
+                }}
+                aria-label={`Notifications (${unreadCount} unread)`}
+                aria-expanded={notifOpen}
+                aria-haspopup="true"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 ? (
+                  <span className="font-numeric absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+
+              {notifOpen ? (
+                <div
+                  role="dialog"
+                  aria-label="Notifications"
+                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-elevated shadow-2xl shadow-black/60"
+                >
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                    <span className="font-display text-sm font-semibold text-foreground">
+                      Notifications
+                    </span>
+                    {unreadCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsRead}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <CheckCheck className="h-3.5 w-3.5" />
+                        Mark all read
+                      </button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        All caught up
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="max-h-80 divide-y divide-border/70 overflow-y-auto scrollbar-thin">
+                    {notifications.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => markNotificationRead(item.id)}
+                        className={cn(
+                          "flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-card/80",
+                          !item.read && "bg-primary/5"
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                            item.read ? "bg-border" : "bg-primary"
+                          )}
+                        />
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="text-xs font-semibold text-foreground">
+                            {item.title}
+                          </p>
+                          <p className="line-clamp-2 text-xs text-muted-foreground">
+                            {item.message}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Avatar Menu Popover */}
+            <div ref={avatarRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatarOpen((prev) => !prev);
+                  setNotifOpen(false);
+                }}
+                aria-label="Open player menu"
+                aria-expanded={avatarOpen}
+                aria-haspopup="menu"
+                className="inline-flex h-10 items-center gap-2 rounded-btn border border-border bg-elevated px-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 font-display text-xs font-bold text-primary">
+                  {initials}
+                </span>
+                <span className="hidden max-w-[96px] truncate xl:inline">
+                  {user.username}
+                </span>
+              </button>
+
+              {avatarOpen ? (
+                <div
+                  role="menu"
+                  aria-label="Account menu"
+                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-border bg-elevated shadow-2xl shadow-black/60"
+                >
+                  <div className="border-b border-border px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-display text-sm font-semibold text-foreground">
+                        {user.displayName}
+                      </p>
+                      <Badge variant="gold" className="shrink-0">
+                        <Crown className="h-3 w-3" aria-hidden="true" />
+                        {user.vipTier}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      @{user.username}
+                    </p>
+                  </div>
+
+                  <div className="p-1.5">
+                    <Link
+                      href="/wallet"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                    >
+                      <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Wallet
+                    </Link>
+                    <Link
+                      href="/vip"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                    >
+                      <Crown className="h-4 w-4 text-gold" aria-hidden="true" />
+                      VIP Club
+                    </Link>
+                    <Link
+                      href="/responsible-gaming"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                    >
+                      <ShieldCheck
+                        className="h-4 w-4 text-teal-400"
+                        aria-hidden="true"
+                      />
+                      Responsible Gaming
+                    </Link>
+                    <Link
+                      href="/support"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                    >
+                      <Headphones
+                        className="h-4 w-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      Support
+                    </Link>
+                  </div>
+
+                  <div className="border-t border-border p-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleSignOut}
+                      className="flex w-full items-center gap-2.5 rounded-btn px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Link href="/auth/login">
+              <Button variant="outline" size="md">
+                Log In
+              </Button>
+            </Link>
+            <Link href="/auth/register">
+              <Button variant="primary" size="md">
+                Sign Up
+              </Button>
+            </Link>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
