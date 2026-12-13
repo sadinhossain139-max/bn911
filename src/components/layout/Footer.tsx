@@ -7,7 +7,7 @@ import { COMPLIANCE_COPY } from "@/lib/mock-data";
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-border bg-card/70 px-4 pb-24 pt-8 lg:px-8 lg:pb-8">
+    <footer className="mt-auto border-t border-border bg-card px-4 pb-24 pt-8 lg:px-8 lg:pb-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-3">
@@ -18,7 +18,7 @@ export function Footer() {
               18+
             </Badge>
             <Badge variant="muted" className="gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-400" aria-hidden="true" />
+              <ShieldCheck className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
               Responsible Gaming
             </Badge>
           </div>

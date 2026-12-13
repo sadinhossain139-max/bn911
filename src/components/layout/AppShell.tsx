@@ -7,6 +7,8 @@ import { Footer } from "@/components/layout/Footer";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import { NoticeBoardModal } from "@/components/lobby/NoticeBoardModal";
+import { SurpriseBonusFab } from "@/components/lobby/SurpriseBonusFab";
 import { Toaster } from "@/components/ui/toast";
 import { DepositModal } from "@/components/wallet/DepositModal";
 import {
@@ -33,6 +35,7 @@ export function AppShell({ children }: AppShellProps) {
     (state) => state.syncBalanceFromServer
   );
   const setUser = useAppStore((state) => state.setUser);
+  const setAuthHydrating = useAppStore((state) => state.setAuthHydrating);
   const setNotifications = useAppStore((state) => state.setNotifications);
   const setRgSettings = useAppStore((state) => state.setRgSettings);
 
@@ -41,6 +44,7 @@ export function AppShell({ children }: AppShellProps) {
     initSessionTimer();
 
     if (!IS_LIVE_API) {
+      setAuthHydrating(false);
       void syncBalanceFromServer();
       return;
     }
@@ -48,10 +52,12 @@ export function AppShell({ children }: AppShellProps) {
     const token = getStoredAccessToken();
     if (!token) {
       setUser(null);
+      setAuthHydrating(false);
       return;
     }
 
     let active = true;
+    setAuthHydrating(true);
     void (async () => {
       try {
         const profile = await getMe();
@@ -68,13 +74,22 @@ export function AppShell({ children }: AppShellProps) {
       } catch {
         clearAuthTokens();
         if (active) setUser(null);
+      } finally {
+        if (active) setAuthHydrating(false);
       }
     })();
 
     return () => {
       active = false;
     };
-  }, [initSessionTimer, syncBalanceFromServer, setUser, setNotifications, setRgSettings]);
+  }, [
+    initSessionTimer,
+    syncBalanceFromServer,
+    setUser,
+    setAuthHydrating,
+    setNotifications,
+    setRgSettings,
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -84,7 +99,7 @@ export function AppShell({ children }: AppShellProps) {
         <Sidebar />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 py-4 sm:px-5 sm:py-6 lg:px-8">
             {children}
           </main>
           <Footer />
@@ -101,6 +116,10 @@ export function AppShell({ children }: AppShellProps) {
         open={depositModalOpen}
         onClose={() => setDepositModalOpen(false)}
       />
+
+      <NoticeBoardModal />
+
+      <SurpriseBonusFab />
 
       <Toaster />
 

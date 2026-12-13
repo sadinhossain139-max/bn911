@@ -22,10 +22,10 @@ const VOLATILITY_STYLE: Record<Volatility, { text: string; dot: string }> = {
 function GameStatusPill({ badge }: { badge: GameBadge }) {
   if (badge === "NEW") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/45 bg-canvas/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary shadow-md backdrop-blur-md">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 shadow-sm backdrop-blur-md">
         <span
           aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full bg-primary"
+          className="h-1.5 w-1.5 rounded-full bg-emerald-600"
         />
         NEW
       </span>
@@ -34,9 +34,9 @@ function GameStatusPill({ badge }: { badge: GameBadge }) {
 
   if (badge === "HOT") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-orange-400/50 bg-canvas/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300 shadow-md shadow-orange-500/20 backdrop-blur-md">
+      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 shadow-sm backdrop-blur-md">
         <Flame
-          className="h-3 w-3 fill-orange-400 text-orange-400"
+          className="h-3 w-3 fill-orange-500 text-orange-500"
           aria-hidden="true"
         />
         HOT
@@ -45,8 +45,8 @@ function GameStatusPill({ badge }: { badge: GameBadge }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-canvas/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold shadow-md shadow-gold/15 backdrop-blur-md">
-      <Crown className="h-3 w-3 text-gold" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-white/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 shadow-sm backdrop-blur-md">
+      <Crown className="h-3 w-3 text-amber-600" aria-hidden="true" />
       EXCLUSIVE
     </span>
   );

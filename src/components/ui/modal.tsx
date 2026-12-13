@@ -63,7 +63,7 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
             aria-hidden="true"
           />
 
@@ -73,7 +73,7 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             className={cn(
-              "relative z-10 w-full max-w-lg rounded-card border border-border bg-elevated p-6 text-foreground shadow-2xl shadow-black/60",
+              "relative z-10 w-full max-w-lg rounded-card border border-border bg-card p-6 text-foreground shadow-2xl shadow-slate-900/15",
               className
             )}
           >

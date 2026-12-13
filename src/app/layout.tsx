@@ -18,14 +18,18 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "BN911 — Online Casino & Gaming Platform",
+  title: "BN911 — Bangladesh Online Gaming & Seamless BDT Wallet",
   description:
-    "BN911 player-facing online casino and gaming web application.",
+    "BN911 player-facing online gaming portal with instant bKash & Nagad BDT seamless wallet.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0E14",
-  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: "#FFFFFF",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -36,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
+      className={`${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased scrollbar-thin">

@@ -12,10 +12,13 @@ import {
   Gift,
   Headphones,
   Home,
+  Settings,
   ShieldCheck,
   Spade,
   Trophy,
   Tv,
+  Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,7 +30,8 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   category?: string;
-  accent?: "gold" | "calm";
+  accent?: "gold" | "calm" | "admin";
+  adminOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -53,14 +57,16 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Rewards",
+    title: "Rewards & Wallet",
     items: [
+      { label: "Wallet", href: "/wallet", icon: Wallet },
       { label: "Promotions", href: "/promotions", icon: Gift },
-      { label: "VIP", href: "/vip", icon: Crown, accent: "gold" },
+      { label: "Referral", href: "/referral", icon: Users },
+      { label: "VIP Club", href: "/vip", icon: Crown, accent: "gold" },
     ],
   },
   {
-    title: "Safety",
+    title: "Safety & Account",
     items: [
       {
         label: "Responsible Gaming",
@@ -69,6 +75,13 @@ export const NAV_GROUPS: NavGroup[] = [
         accent: "calm",
       },
       { label: "Support", href: "/support", icon: Headphones },
+      {
+        label: "Admin Panel",
+        href: "/admin",
+        icon: Settings,
+        accent: "admin",
+        adminOnly: true,
+      },
     ],
   },
 ];
@@ -91,61 +104,78 @@ function SidebarNavContent({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
+  const isAdmin = useAppStore((state) => Boolean(state.user?.isAdmin));
 
   return (
-    <nav aria-label="Primary navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-thin">
-      {NAV_GROUPS.map((group) => (
-        <div key={group.title} className="space-y-1">
-          {!collapsed ? (
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-              {group.title}
-            </p>
-          ) : (
-            <div className="mx-auto my-2 h-px w-6 bg-border/80" aria-hidden="true" />
-          )}
+    <nav
+      aria-label="Primary navigation"
+      className="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-thin"
+    >
+      {NAV_GROUPS.map((group) => {
+        const visibleItems = group.items.filter(
+          (item) => !item.adminOnly || isAdmin
+        );
+        if (visibleItems.length === 0) return null;
 
-          {group.items.map((item) => {
-            const Icon = item.icon;
-            const active = isNavItemActive(item, pathname, categoryParam);
+        return (
+          <div key={group.title} className="space-y-1">
+            {!collapsed ? (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {group.title}
+              </p>
+            ) : (
+              <div
+                className="mx-auto my-2 h-px w-6 bg-border"
+                aria-hidden="true"
+              />
+            )}
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={collapsed ? item.label : undefined}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm font-medium transition-colors",
-                  collapsed && "justify-center px-0",
-                  active
-                    ? item.accent === "gold"
-                      ? "bg-gold/15 text-gold ring-1 ring-inset ring-gold/35"
-                      : item.accent === "calm"
-                        ? "bg-elevated text-foreground ring-1 ring-inset ring-border"
-                        : "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
-                    : item.accent === "gold"
-                      ? "text-gold/90 hover:bg-gold/10 hover:text-gold"
-                      : "text-muted-foreground hover:bg-elevated hover:text-foreground"
-                )}
-              >
-                <Icon
+            {visibleItems.map((item) => {
+              const Icon = item.icon;
+              const active = isNavItemActive(item, pathname, categoryParam);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={collapsed ? item.label : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "h-4 w-4 shrink-0 transition-colors",
-                    item.accent === "gold" && "text-gold",
-                    item.accent === "calm" && !active && "text-teal-400/80"
+                    "group flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm font-medium transition-colors",
+                    collapsed && "justify-center px-0",
+                    active
+                      ? item.accent === "gold"
+                        ? "bg-amber-50 text-gold ring-1 ring-inset ring-amber-300"
+                        : item.accent === "calm"
+                          ? "bg-secondary text-foreground ring-1 ring-inset ring-border"
+                          : "bg-primary/10 text-primary ring-1 ring-inset ring-primary/30"
+                      : item.accent === "gold"
+                        ? "text-gold hover:bg-amber-50"
+                        : item.accent === "admin"
+                          ? "text-emerald-700 hover:bg-emerald-50"
+                          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   )}
-                  aria-hidden="true"
-                />
-                {!collapsed ? (
-                  <span className="truncate">{item.label}</span>
-                ) : (
-                  <span className="sr-only">{item.label}</span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-colors",
+                      item.accent === "gold" && "text-gold",
+                      item.accent === "calm" && !active && "text-teal-600",
+                      item.accent === "admin" && "text-emerald-700"
+                    )}
+                    aria-hidden="true"
+                  />
+                  {!collapsed ? (
+                    <span className="truncate">{item.label}</span>
+                  ) : (
+                    <span className="sr-only">{item.label}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -157,7 +187,7 @@ function SidebarFallback({ collapsed }: { collapsed: boolean }) {
         <div
           key={i}
           className={cn(
-            "h-9 rounded-btn bg-elevated/60",
+            "h-9 rounded-btn bg-secondary",
             collapsed ? "mx-auto w-10" : "w-full"
           )}
         />
@@ -174,13 +204,13 @@ export function Sidebar() {
     <aside
       aria-label="Sidebar navigation"
       className={cn(
-        "hidden shrink-0 flex-col border-r border-border bg-card/95 transition-[width] duration-200 lg:flex",
+        "hidden shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex",
         sidebarCollapsed ? "w-[72px]" : "w-[240px]"
       )}
     >
       <div
         className={cn(
-          "flex h-12 items-center border-b border-border/70 px-3",
+          "flex h-12 items-center border-b border-border/80 px-3",
           sidebarCollapsed ? "justify-center" : "justify-between"
         )}
       >
@@ -196,7 +226,7 @@ export function Sidebar() {
           aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!sidebarCollapsed}
           title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-btn text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-btn text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           {sidebarCollapsed ? (
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

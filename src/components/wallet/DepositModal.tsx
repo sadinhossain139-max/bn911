@@ -4,102 +4,28 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  Building2,
-  Coins,
-  CreditCard,
+  Check,
+  Copy,
   Loader2,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { createDeposit } from "@/lib/api";
-import type { PaymentMethod } from "@/lib/types";
+import { createDeposit, getPaymentChannels } from "@/lib/api";
+import type { MfsMethod, PaymentChannel } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-interface PaymentMethodMeta {
-  value: PaymentMethod;
-  label: string;
-  group: "mfs" | "other";
-  refLabel: string;
-  refPlaceholder: string;
-  hint: string;
-}
-
-const PAYMENT_METHODS: PaymentMethodMeta[] = [
-  {
-    value: "bkash",
-    label: "bKash",
-    group: "mfs",
-    refLabel: "bKash Wallet Number",
-    refPlaceholder: "017XXXXXXXX",
-    hint: "Instant BDT mobile wallet deposit",
-  },
-  {
-    value: "nagad",
-    label: "Nagad",
-    group: "mfs",
-    refLabel: "Nagad Wallet Number",
-    refPlaceholder: "018XXXXXXXX",
-    hint: "Instant BDT mobile wallet deposit",
-  },
-  {
-    value: "rocket",
-    label: "Rocket",
-    group: "mfs",
-    refLabel: "Rocket Account Number",
-    refPlaceholder: "019XXXXXXXX",
-    hint: "Instant BDT mobile wallet deposit",
-  },
-  {
-    value: "bank",
-    label: "Bank Transfer",
-    group: "other",
-    refLabel: "Bank Account / Reference",
-    refPlaceholder: "DBBL / City Bank Ref #",
-    hint: "Local Bangladesh bank transfer",
-  },
-  {
-    value: "card",
-    label: "Card",
-    group: "other",
-    refLabel: "Card Last 4 / Holder Name",
-    refPlaceholder: "4242 — Rafiqul Islam",
-    hint: "Visa / Mastercard (settled in BDT)",
-  },
-  {
-    value: "crypto",
-    label: "Crypto (USDT → BDT)",
-    group: "other",
-    refLabel: "TRC-20 / BEP-20 Tx Reference",
-    refPlaceholder: "TX9a8f...31c2",
-    hint: "Auto-converted to BDT at credit",
-  },
-];
-
-const QUICK_AMOUNTS = [500, 1000, 2500, 5000, 10000];
-const MIN_DEPOSIT_BDT = 200;
-const MAX_DEPOSIT_BDT = 100000;
-
-function MethodIcon({ method }: { method: PaymentMethod }) {
-  switch (method) {
-    case "bkash":
-    case "nagad":
-    case "rocket":
-      return <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "bank":
-      return <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "card":
-      return <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "crypto":
-      return <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />;
-  }
-}
+const QUICK_AMOUNTS = [200, 500, 1000, 2000, 5000];
+const DEFAULT_MIN_DEPOSIT = 200;
+const DEFAULT_MAX_DEPOSIT = 100000;
 
 export interface DepositModalProps {
   open: boolean;
@@ -111,12 +37,19 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
   const setBalance = useAppStore((state) => state.setBalance);
   const rgSettings = useAppStore((state) => state.rgSettings);
 
-  const [method, setMethod] = React.useState<PaymentMethod>("bkash");
-  const [amountInput, setAmountInput] = React.useState<string>("1000");
-  const [accountRef, setAccountRef] = React.useState<string>("");
+  const [method, setMethod] = React.useState<MfsMethod>("bkash");
+  const [channels, setChannels] = React.useState<PaymentChannel[]>([]);
+  const [loadingChannels, setLoadingChannels] = React.useState(false);
+  const [selectedChannelId, setSelectedChannelId] = React.useState<string>("");
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  const [amountInput, setAmountInput] = React.useState<string>("500");
+  const [senderAccount, setSenderAccount] = React.useState<string>("");
+  const [trxId, setTrxId] = React.useState<string>("");
   const [fieldErrors, setFieldErrors] = React.useState<{
     amount?: string;
-    accountRef?: string;
+    senderAccount?: string;
+    trxId?: string;
   }>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -127,40 +60,105 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
     return Number.isFinite(ts) && ts > Date.now();
   }, [rgSettings.selfExcludedUntil]);
 
-  const activeMeta =
-    PAYMENT_METHODS.find((m) => m.value === method) ?? PAYMENT_METHODS[0];
-  const mfsMethods = PAYMENT_METHODS.filter((m) => m.group === "mfs");
-  const otherMethods = PAYMENT_METHODS.filter((m) => m.group === "other");
-
-  const resetForm = React.useCallback(() => {
-    setAmountInput("1000");
-    setAccountRef("");
-    setFieldErrors({});
-    setSubmitError(null);
-  }, []);
-
+  // Fetch active Admin-managed bKash & Nagad channels whenever modal opens
   React.useEffect(() => {
     if (!open) {
       setFieldErrors({});
       setSubmitError(null);
+      return;
     }
+
+    let active = true;
+    setLoadingChannels(true);
+    void getPaymentChannels()
+      .then((items) => {
+        if (!active) return;
+        setChannels(items);
+      })
+      .catch(() => {
+        if (active) setChannels([]);
+      })
+      .finally(() => {
+        if (active) setLoadingChannels(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [open]);
+
+  const methodChannels = React.useMemo(
+    () => channels.filter((c) => c.method === method),
+    [channels, method]
+  );
+
+  const activeChannel = React.useMemo(() => {
+    if (methodChannels.length === 0) return null;
+    return (
+      methodChannels.find((c) => c.id === selectedChannelId) ?? methodChannels[0]
+    );
+  }, [methodChannels, selectedChannelId]);
+
+  React.useEffect(() => {
+    if (methodChannels.length > 0 && !methodChannels.some((c) => c.id === selectedChannelId)) {
+      setSelectedChannelId(methodChannels[0].id);
+    }
+  }, [methodChannels, selectedChannelId]);
+
+  const minDeposit = activeChannel?.minDepositBDT ?? DEFAULT_MIN_DEPOSIT;
+  const maxDeposit = activeChannel?.maxDepositBDT ?? DEFAULT_MAX_DEPOSIT;
+
+  const handleCopyNumber = async (channel: PaymentChannel) => {
+    try {
+      await navigator.clipboard.writeText(channel.accountNumber);
+      setCopiedId(channel.id);
+      toast({
+        title: "নম্বর কপি হয়েছে",
+        description: `${channel.label}: ${channel.accountNumber}`,
+        variant: "success",
+        durationMs: 2200,
+      });
+      window.setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      toast({
+        title: "Copy failed",
+        description: channel.accountNumber,
+        variant: "info",
+      });
+    }
+  };
+
+  const resetForm = React.useCallback(() => {
+    setAmountInput("500");
+    setSenderAccount("");
+    setTrxId("");
+    setFieldErrors({});
+    setSubmitError(null);
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSelfExcluded) return;
 
     const amountBDT = Number(amountInput);
-    const nextErrors: { amount?: string; accountRef?: string } = {};
+    const nextErrors: {
+      amount?: string;
+      senderAccount?: string;
+      trxId?: string;
+    } = {};
 
-    if (!Number.isFinite(amountBDT) || amountBDT < MIN_DEPOSIT_BDT) {
-      nextErrors.amount = `Minimum deposit is ${formatBDT(MIN_DEPOSIT_BDT, { decimals: 0 })}.`;
-    } else if (amountBDT > MAX_DEPOSIT_BDT) {
-      nextErrors.amount = `Maximum single deposit is ${formatBDT(MAX_DEPOSIT_BDT, { decimals: 0 })}.`;
+    if (!Number.isFinite(amountBDT) || amountBDT < minDeposit) {
+      nextErrors.amount = `Minimum deposit is ${formatBDT(minDeposit, { decimals: 0 })}.`;
+    } else if (amountBDT > maxDeposit) {
+      nextErrors.amount = `Maximum single deposit is ${formatBDT(maxDeposit, { decimals: 0 })}.`;
     }
 
-    if (accountRef.trim().length < 4) {
-      nextErrors.accountRef = `Enter a valid ${activeMeta.refLabel.toLowerCase()}.`;
+    if (senderAccount.trim().length < 4) {
+      nextErrors.senderAccount = `আপনার ${method === "bkash" ? "bKash" : "Nagad"} প্রেরক নম্বর দিন।`;
+    }
+
+    if (trxId.trim().length < 4) {
+      nextErrors.trxId = "সঠিক Transaction ID (TrxID) দিন।";
     }
 
     setFieldErrors(nextErrors);
@@ -169,31 +167,34 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
 
     setSubmitting(true);
     try {
-      // Production note: this initiates a backend payment intent and updates
-      // the PostgreSQL ledger + Redis balance cache via verified server webhook.
       const res = await createDeposit({
         amountBDT,
         method,
-        accountRef: accountRef.trim(),
+        channelId: activeChannel?.id,
+        senderAccount: senderAccount.trim(),
+        accountRef: senderAccount.trim(),
+        trxId: trxId.trim(),
       });
 
       setBalance(res.balance);
       onSuccess?.();
 
       toast({
-        title: "Deposit confirmed",
-        description: `${formatBDT(res.transaction.amountBDT)} credited via ${activeMeta.label} (Ref: ${res.transaction.reference}).`,
+        title: "ডিপোজিট রিকোয়েস্ট জমা হয়েছে",
+        description:
+          "আপনার ডিপোজিট রিকোয়েস্ট জমা হয়েছে। এডমিন যাচাই করে দ্রুত ব্যালেন্স যোগ করে দেবেন।",
         variant: "success",
+        durationMs: 5000,
       });
 
       resetForm();
       onClose();
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Unable to process deposit.";
+        err instanceof Error ? err.message : "Unable to submit deposit request.";
       setSubmitError(message);
       toast({
-        title: "Deposit could not be completed",
+        title: "ডিপোজিট ব্যর্থ হয়েছে",
         description: message,
         variant: "danger",
       });
@@ -206,13 +207,13 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Deposit BDT (৳)"
-      description="Add funds to your single-currency BN911 seamless wallet."
+      title="ডিপোজিট করুন (bKash / Nagad)"
+      description="নিচের অফিসিয়াল নম্বরে টাকা পাঠিয়ে আপনার নম্বর ও TrxID সাবমিট করুন।"
       className="max-h-[90vh] overflow-y-auto scrollbar-thin"
     >
       {isSelfExcluded ? (
         <div className="rg-calm-theme space-y-4 rounded-card border border-border bg-card p-5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border bg-elevated text-primary">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border bg-secondary text-primary">
             <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
@@ -238,63 +239,124 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {/* Mobile Banking (Bangladesh MFS) */}
+          {/* Strictly bKash & Nagad Only */}
           <div className="space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Mobile Banking (BDT Instant)
+              পেমেন্ট মেথড নির্বাচন করুন (BDT ৳)
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {mfsMethods.map((item) => {
-                const active = method === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setMethod(item.value)}
-                    aria-pressed={active}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-btn border px-3 py-2.5 text-xs font-semibold transition-colors",
-                      active
-                        ? "border-primary bg-primary/15 text-primary shadow-sm shadow-primary/15"
-                        : "border-border bg-card text-foreground hover:border-primary/40"
-                    )}
-                  >
-                    <MethodIcon method={item.value} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMethod("bkash")}
+                aria-pressed={method === "bkash"}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-btn border-2 px-3 py-3 text-sm font-bold transition-all",
+                  method === "bkash"
+                    ? "border-[#E2136E] bg-[#E2136E]/10 text-[#E2136E] shadow-sm"
+                    : "border-border bg-card text-foreground hover:border-[#E2136E]/40"
+                )}
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E2136E] text-[11px] font-extrabold text-white">
+                  b
+                </span>
+                <span>bKash</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMethod("nagad")}
+                aria-pressed={method === "nagad"}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-btn border-2 px-3 py-3 text-sm font-bold transition-all",
+                  method === "nagad"
+                    ? "border-[#F6921E] bg-[#F6921E]/10 text-[#D97706] shadow-sm"
+                    : "border-border bg-card text-foreground hover:border-[#F6921E]/40"
+                )}
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F6921E] text-[11px] font-extrabold text-white">
+                  ন
+                </span>
+                <span>Nagad</span>
+              </button>
             </div>
           </div>
 
-          {/* Traditional & Digital */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Bank, Card & Digital
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {otherMethods.map((item) => {
-                const active = method === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setMethod(item.value)}
-                    aria-pressed={active}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-1 rounded-btn border px-2 py-2 text-center text-[11px] font-semibold transition-colors sm:flex-row sm:gap-1.5 sm:text-xs",
-                      active
-                        ? "border-primary bg-primary/15 text-primary"
-                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                    )}
-                  >
-                    <MethodIcon method={item.value} />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
+          {/* Admin-managed receiving channel box */}
+          {loadingChannels ? (
+            <Skeleton className="h-28 w-full rounded-card" />
+          ) : activeChannel ? (
+            <div
+              className={cn(
+                "space-y-2.5 rounded-card border p-3.5",
+                method === "bkash"
+                  ? "border-[#E2136E]/30 bg-[#E2136E]/[0.04]"
+                  : "border-[#F6921E]/35 bg-[#F6921E]/[0.05]"
+              )}
+            >
+              {methodChannels.length > 1 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {methodChannels.map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setSelectedChannelId(ch.id)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+                        activeChannel.id === ch.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground"
+                      )}
+                    >
+                      {ch.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">
+                      {activeChannel.label}
+                    </span>
+                    <Badge variant="muted" className="capitalize text-[10px]">
+                      {activeChannel.accountType}
+                    </Badge>
+                  </div>
+                  <p className="font-numeric mt-1 text-lg font-extrabold tracking-tight text-foreground">
+                    {activeChannel.accountNumber}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleCopyNumber(activeChannel)}
+                >
+                  {copiedId === activeChannel.id ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-success" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Number
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {activeChannel.instructionBn}
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-card border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              বর্তমানে সক্রিয় {method === "bkash" ? "bKash" : "Nagad"} নম্বর পাওয়া যায়নি। অনুগ্রহ করে অন্য মেথড বেছে নিন বা সাপোর্টে যোগাযোগ করুন।
+            </div>
+          )}
 
           {/* Quick Amount Presets + Custom Input */}
           <div className="space-y-2">
@@ -302,7 +364,7 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
               htmlFor="deposit-amount"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Deposit Amount (BDT ৳)
+              ডিপোজিট অ্যামাউন্ট (BDT ৳)
             </label>
 
             <div className="grid grid-cols-5 gap-1.5">
@@ -317,10 +379,10 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
                       setFieldErrors((prev) => ({ ...prev, amount: undefined }));
                     }}
                     className={cn(
-                      "font-numeric rounded-btn border py-1.5 text-xs font-semibold transition-colors",
+                      "font-numeric rounded-btn border py-1.5 text-xs font-bold transition-colors",
                       active
-                        ? "border-primary bg-primary/15 text-primary"
-                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-border bg-card text-foreground hover:border-primary/40"
                     )}
                   >
                     {formatBDT(preset, { decimals: 0 })}
@@ -340,8 +402,8 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
                 id="deposit-amount"
                 type="number"
                 inputMode="numeric"
-                min={MIN_DEPOSIT_BDT}
-                max={MAX_DEPOSIT_BDT}
+                min={minDeposit}
+                max={maxDeposit}
                 step={50}
                 value={amountInput}
                 onChange={(e) => {
@@ -366,51 +428,72 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
               </p>
             ) : (
               <p className="text-[11px] text-muted-foreground">
-                Limits per transaction: {formatBDT(MIN_DEPOSIT_BDT, { decimals: 0 })}{" "}
-                – {formatBDT(MAX_DEPOSIT_BDT, { decimals: 0 })} • {activeMeta.hint}
+                সীমা: {formatBDT(minDeposit, { decimals: 0 })} –{" "}
+                {formatBDT(maxDeposit, { decimals: 0 })}
               </p>
             )}
           </div>
 
-          {/* Dynamic Method Reference Input */}
+          {/* Sender Number */}
           <div className="space-y-1.5">
             <label
-              htmlFor="deposit-ref"
-              className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              htmlFor="deposit-sender"
+              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              {activeMeta.refLabel}
+              <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+              আপনার {method === "bkash" ? "bKash" : "Nagad"} নম্বর (Sender)
             </label>
             <Input
-              id="deposit-ref"
-              type="text"
-              placeholder={activeMeta.refPlaceholder}
-              value={accountRef}
+              id="deposit-sender"
+              type="tel"
+              placeholder={method === "bkash" ? "017XXXXXXXX" : "018XXXXXXXX"}
+              value={senderAccount}
               onChange={(e) => {
-                setAccountRef(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, accountRef: undefined }));
+                setSenderAccount(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, senderAccount: undefined }));
               }}
-              error={Boolean(fieldErrors.accountRef)}
-              aria-describedby={
-                fieldErrors.accountRef ? "deposit-ref-error" : undefined
-              }
+              error={Boolean(fieldErrors.senderAccount)}
             />
-            {fieldErrors.accountRef ? (
-              <p
-                id="deposit-ref-error"
-                role="alert"
-                className="text-xs text-danger"
-              >
-                {fieldErrors.accountRef}
+            {fieldErrors.senderAccount ? (
+              <p role="alert" className="text-xs text-danger">
+                {fieldErrors.senderAccount}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Transaction ID (TrxID) */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="deposit-trxid"
+              className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              Transaction ID (TrxID)
+            </label>
+            <Input
+              id="deposit-trxid"
+              type="text"
+              placeholder="উদাহরণ: BKA8X9K2M1"
+              value={trxId}
+              onChange={(e) => {
+                setTrxId(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, trxId: undefined }));
+              }}
+              error={Boolean(fieldErrors.trxId)}
+              className="font-numeric uppercase"
+            />
+            {fieldErrors.trxId ? (
+              <p role="alert" className="text-xs text-danger">
+                {fieldErrors.trxId}
               </p>
             ) : null}
           </div>
 
           {/* Responsible Gaming Daily Limit Awareness */}
           {rgSettings.dailyDepositLimitBDT !== null ? (
-            <div className="flex items-start justify-between gap-3 rounded-btn border border-border bg-card/80 px-3 py-2.5 text-xs text-muted-foreground">
+            <div className="flex items-start justify-between gap-3 rounded-btn border border-border bg-secondary/70 px-3 py-2.5 text-xs text-muted-foreground">
               <div className="flex items-start gap-2">
                 <ShieldCheck
-                  className="mt-0.5 h-4 w-4 shrink-0 text-teal-400"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-teal-600"
                   aria-hidden="true"
                 />
                 <span>
@@ -430,11 +513,10 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
             </div>
           ) : null}
 
-          {/* Server-side validation error banner */}
           {submitError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-btn border border-danger/40 bg-danger/10 px-3 py-2.5 text-xs text-danger"
+              className="flex items-start gap-2 rounded-btn border border-danger/35 bg-danger/10 px-3 py-2.5 text-xs text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{submitError}</span>
@@ -455,15 +537,15 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
               type="submit"
               variant="primary"
               size="md"
-              disabled={submitting}
+              disabled={submitting || !activeChannel}
             >
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Processing...
+                  সাবমিট হচ্ছে...
                 </>
               ) : (
-                `Confirm Deposit (${formatBDT(Number(amountInput) || 0, { decimals: 0 })})`
+                `ডিপোজিট সাবমিট (${formatBDT(Number(amountInput) || 0, { decimals: 0 })})`
               )}
             </Button>
           </div>

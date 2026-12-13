@@ -8,23 +8,24 @@ import {
   ArrowRight,
   Clock,
   Flame,
+  Megaphone,
+  RefreshCw,
   RotateCcw,
   SearchX,
 } from "lucide-react";
 
 import { CategoryTabs } from "@/components/casino/CategoryTabs";
 import { GameCard, GameCardSkeleton } from "@/components/casino/GameCard";
-import { HeroCarousel } from "@/components/casino/HeroCarousel";
 import { JackpotCounter } from "@/components/casino/JackpotCounter";
 import { LiveWinnersTicker } from "@/components/casino/LiveWinnersTicker";
 import { ProviderFilter } from "@/components/casino/ProviderFilter";
 import { SearchBar } from "@/components/casino/SearchBar";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Badge } from "@/components/ui/badge";
+import { HeroImageSlider } from "@/components/lobby/HeroImageSlider";
 import { Button } from "@/components/ui/button";
-import { getGames } from "@/lib/api";
+import { getGames, getSiteNotices, IS_LIVE_API } from "@/lib/api";
 import { MOCK_GAMES } from "@/lib/mock-data";
-import type { Game, GameCategory } from "@/lib/types";
+import type { Game, GameCategory, SiteNotice } from "@/lib/types";
 import { useAppStore } from "@/store/useAppStore";
 
 const VALID_CATEGORIES: GameCategory[] = [
@@ -55,16 +56,32 @@ function LobbyContent() {
   const setGlobalSearch = useAppStore((state) => state.setGlobalSearch);
   const favorites = useAppStore((state) => state.favorites);
   const recentlyPlayed = useAppStore((state) => state.recentlyPlayed);
+  const setNoticeBoardOpen = useAppStore((state) => state.setNoticeBoardOpen);
 
   const [provider, setProvider] = React.useState<string>("all");
   const [favoritesOnly, setFavoritesOnly] = React.useState<boolean>(false);
   const [page, setPage] = React.useState<number>(1);
+  const [reloadNonce, setReloadNonce] = React.useState<number>(0);
 
   const [games, setGames] = React.useState<Game[]>([]);
   const [totalGames, setTotalGames] = React.useState<number>(0);
   const [totalPages, setTotalPages] = React.useState<number>(1);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [loadingMore, setLoadingMore] = React.useState<boolean>(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [notices, setNotices] = React.useState<SiteNotice[]>([]);
+
+  React.useEffect(() => {
+    let active = true;
+    void getSiteNotices()
+      .then((items) => {
+        if (active) setNotices(items);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Reset pagination whenever primary filters change
   React.useEffect(() => {
@@ -78,63 +95,77 @@ function LobbyContent() {
     }
   }, [searchParams]);
 
-  // Fetch games from mock API
+  // Fetch games strictly from API (never flash mock data in live mode)
   React.useEffect(() => {
     let active = true;
 
     async function load() {
-      if (favoritesOnly) {
-        setLoading(true);
+      setLoadError(null);
+      try {
+        if (favoritesOnly) {
+          setLoading(true);
+          const res = await getGames({
+            category: "all",
+            provider,
+            search: globalSearch,
+            page: 1,
+            pageSize: 50,
+          });
+          if (!active) return;
+          const favGames = res.items.filter((g) => favorites.includes(g.slug));
+          setGames(favGames);
+          setTotalGames(favGames.length);
+          setTotalPages(1);
+          setLoading(false);
+          return;
+        }
+
+        if (page === 1) {
+          setLoading(true);
+        } else {
+          setLoadingMore(true);
+        }
+
         const res = await getGames({
-          category: "all",
+          category,
           provider,
           search: globalSearch,
-          page: 1,
-          pageSize: 100,
+          page,
+          pageSize: PAGE_SIZE,
         });
+
         if (!active) return;
-        const favGames = res.items.filter((g) => favorites.includes(g.slug));
-        setGames(favGames);
-        setTotalGames(favGames.length);
-        setTotalPages(1);
-        setLoading(false);
-        return;
+
+        setGames((prev) => (page === 1 ? res.items : [...prev, ...res.items]));
+        setTotalGames(res.total);
+        setTotalPages(res.totalPages);
+      } catch (err) {
+        if (!active) return;
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Server is waking up or temporarily unreachable. Tap Retry."
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
-
-      if (page === 1) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
-
-      const res = await getGames({
-        category,
-        provider,
-        search: globalSearch,
-        page,
-        pageSize: PAGE_SIZE,
-      });
-
-      if (!active) return;
-
-      setGames((prev) => (page === 1 ? res.items : [...prev, ...res.items]));
-      setTotalGames(res.total);
-      setTotalPages(res.totalPages);
-      setLoading(false);
-      setLoadingMore(false);
     }
 
     void load();
     return () => {
       active = false;
     };
-  }, [category, provider, globalSearch, page, favoritesOnly, favorites]);
+  }, [category, provider, globalSearch, page, favoritesOnly, favorites, reloadNonce]);
 
   const recentGames = React.useMemo(() => {
+    const pool = IS_LIVE_API ? games : MOCK_GAMES;
     return recentlyPlayed
-      .map((slug) => MOCK_GAMES.find((g) => g.slug === slug))
+      .map((slug) => pool.find((g) => g.slug === slug))
       .filter((game): game is Game => Boolean(game));
-  }, [recentlyPlayed]);
+  }, [recentlyPlayed, games]);
 
   const handleSelectCategory = (nextCategory: GameCategory) => {
     setFavoritesOnly(false);
@@ -166,78 +197,43 @@ function LobbyContent() {
     (favoritesOnly ? 1 : 0);
 
   return (
-    <div className="space-y-6">
-      {/* 1. Hero Carousel + Jackpot & Crash Arena Highlight */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <HeroCarousel />
-        </div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* 1. Touch-Swipeable Homepage Image Slider */}
+      <HeroImageSlider />
 
-        <div className="flex flex-col gap-4 lg:col-span-4">
-          <JackpotCounter />
-
-          <Link
-            href="/crash"
-            className="card-glow group flex flex-1 flex-col justify-between rounded-card border border-border bg-gradient-to-br from-danger/15 via-card to-card p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <Badge variant="danger" className="uppercase tracking-wider">
-                  <Flame className="h-3 w-3" aria-hidden="true" />
-                  Live Multiplier
-                </Badge>
-                <h2 className="font-display text-lg font-bold text-foreground transition-colors group-hover:text-primary">
-                  Launch Live Crash Arena
-                </h2>
-              </div>
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-elevated text-primary transition-transform group-hover:translate-x-0.5">
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </span>
+      {/* 2. Bangladeshi-Style Quick Notice Marquee Strip */}
+      {notices.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => setNoticeBoardOpen(true)}
+          aria-label="Open Notice Board"
+          className="flex w-full items-center gap-2.5 overflow-hidden rounded-card border border-border bg-card px-3 py-2 text-left shadow-sm transition-colors hover:border-primary/40"
+        >
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-primary">
+            <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>নোটিশ</span>
+          </span>
+          <div className="relative min-w-0 flex-1 overflow-hidden">
+            <div className="animate-marquee gap-8 text-xs font-medium text-foreground">
+              {notices.map((n) => (
+                <span key={`a-${n.id}`} className="shrink-0">
+                  {n.title}
+                </span>
+              ))}
+              {notices.map((n) => (
+                <span key={`b-${n.id}`} className="shrink-0">
+                  {n.title}
+                </span>
+              ))}
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Synchronized Aviator rounds with live player bet feed, dual-bet
-              controls, and instant BDT cashout presets.
-            </p>
-          </Link>
-        </div>
-      </section>
-
-      {/* 2. Live Winners Ticker */}
-      <LiveWinnersTicker />
-
-      {/* 3. Recently Played Rail (only when player has history) */}
-      {recentGames.length > 0 ? (
-        <section aria-label="Recently played games" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h2 className="font-display text-base font-semibold text-foreground">
-                Recently Played
-              </h2>
-            </div>
-            <span className="font-numeric text-xs text-muted-foreground">
-              {recentGames.length}{" "}
-              {recentGames.length === 1 ? "title" : "titles"}
-            </span>
           </div>
-
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
-            {recentGames.map((game) => (
-              <GameCard
-                key={`recent-${game.slug}`}
-                game={game}
-                variant="compact"
-                className="w-40 shrink-0 sm:w-44"
-              />
-            ))}
-          </div>
-        </section>
+        </button>
       ) : null}
 
-      {/* 4. Filter Bar: CategoryTabs, ProviderFilter, Inline Search & Reset */}
+      {/* 3. Filter Bar: CategoryTabs, ProviderFilter, Inline Search & Reset */}
       <section
         aria-label="Game discovery filters"
-        className="space-y-3 rounded-card border border-border bg-card/80 p-3.5 sm:p-4"
+        className="space-y-3 rounded-card border border-border bg-card p-3 shadow-sm sm:p-4"
       >
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 flex-1">
@@ -253,7 +249,7 @@ function LobbyContent() {
           <SearchBar className="w-full md:w-64 lg:w-72" />
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-border/80 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <ProviderFilter
               activeProvider={provider}
@@ -262,7 +258,7 @@ function LobbyContent() {
           </div>
 
           <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-            <span className="font-numeric text-xs text-muted-foreground">
+            <span className="font-numeric text-xs font-medium text-muted-foreground">
               {loading ? "Loading..." : `${totalGames} games`}
             </span>
             {activeFilterCount > 0 ? (
@@ -280,9 +276,9 @@ function LobbyContent() {
         </div>
       </section>
 
-      {/* 5. Slim Crash Arena Callout when browsing Crash category */}
+      {/* 4. Slim Crash Arena Callout when browsing Crash category */}
       {category === "crash" && !favoritesOnly ? (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-primary/30 bg-primary/10 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-primary/25 bg-emerald-50/70 px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2.5 text-sm text-foreground">
             <Flame className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
@@ -298,13 +294,31 @@ function LobbyContent() {
         </div>
       ) : null}
 
-      {/* 6. Responsive Game Grid */}
+      {/* 5. Responsive Game Grid (high above the fold!) */}
       <section aria-label="Game catalog">
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 10 }).map((_, idx) => (
               <GameCardSkeleton key={idx} />
             ))}
+          </div>
+        ) : loadError ? (
+          <div className="flex flex-col items-center justify-center rounded-card border border-border bg-card px-6 py-12 text-center shadow-sm">
+            <p className="font-display text-base font-bold text-foreground">
+              Connecting to BN911 Game Server...
+            </p>
+            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+              {loadError}
+            </p>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              className="mt-4"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry
+            </Button>
           </div>
         ) : games.length === 0 ? (
           <EmptyState
@@ -371,13 +385,54 @@ function LobbyContent() {
           </>
         )}
       </section>
+
+      {/* 6. Recently Played Rail (only when player has history) */}
+      {recentGames.length > 0 ? (
+        <section aria-label="Recently played games" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Recently Played
+              </h2>
+            </div>
+            <span className="font-numeric text-xs text-muted-foreground">
+              {recentGames.length}{" "}
+              {recentGames.length === 1 ? "title" : "titles"}
+            </span>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
+            {recentGames.map((game) => (
+              <GameCard
+                key={`recent-${game.slug}`}
+                game={game}
+                variant="compact"
+                className="w-40 shrink-0 sm:w-44"
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 7. Jackpot Pool & Live Winners Strip */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <JackpotCounter />
+        </div>
+        <div className="flex items-center lg:col-span-7">
+          <div className="w-full">
+            <LiveWinnersTicker />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 function LobbyFallback() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
         {Array.from({ length: 10 }).map((_, idx) => (
           <GameCardSkeleton key={idx} />

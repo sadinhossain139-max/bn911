@@ -1,87 +1,18 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertCircle,
-  Building2,
-  Coins,
-  CreditCard,
-  Info,
-  Loader2,
-  Smartphone,
-} from "lucide-react";
+import { AlertCircle, Info, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { createWithdraw } from "@/lib/api";
-import type { PaymentMethod } from "@/lib/types";
+import type { MfsMethod } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-interface WithdrawMethodMeta {
-  value: PaymentMethod;
-  label: string;
-  refLabel: string;
-  refPlaceholder: string;
-}
-
-const WITHDRAW_METHODS: WithdrawMethodMeta[] = [
-  {
-    value: "bkash",
-    label: "bKash",
-    refLabel: "Destination bKash Number",
-    refPlaceholder: "017XXXXXXXX",
-  },
-  {
-    value: "nagad",
-    label: "Nagad",
-    refLabel: "Destination Nagad Number",
-    refPlaceholder: "018XXXXXXXX",
-  },
-  {
-    value: "rocket",
-    label: "Rocket",
-    refLabel: "Destination Rocket Number",
-    refPlaceholder: "019XXXXXXXX",
-  },
-  {
-    value: "bank",
-    label: "Bank Transfer",
-    refLabel: "Bank Account Number & Branch",
-    refPlaceholder: "Account # — Bank Name",
-  },
-  {
-    value: "card",
-    label: "Card",
-    refLabel: "Card Reference / Holder",
-    refPlaceholder: "Last 4 digits & holder name",
-  },
-  {
-    value: "crypto",
-    label: "Crypto",
-    refLabel: "USDT TRC-20 Wallet Address",
-    refPlaceholder: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
-  },
-];
-
 const MIN_WITHDRAW_BDT = 500;
-
-function MethodIcon({ method }: { method: PaymentMethod }) {
-  switch (method) {
-    case "bkash":
-    case "nagad":
-    case "rocket":
-      return <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "bank":
-      return <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "card":
-      return <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />;
-    case "crypto":
-      return <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />;
-  }
-}
 
 export interface WithdrawModalProps {
   open: boolean;
@@ -98,8 +29,8 @@ export function WithdrawModal({
   const setBalance = useAppStore((state) => state.setBalance);
   const user = useAppStore((state) => state.user);
 
-  const [method, setMethod] = React.useState<PaymentMethod>("bkash");
-  const [amountInput, setAmountInput] = React.useState<string>("1000");
+  const [method, setMethod] = React.useState<MfsMethod>("bkash");
+  const [amountInput, setAmountInput] = React.useState<string>("500");
   const [accountRef, setAccountRef] = React.useState<string>("");
   const [fieldErrors, setFieldErrors] = React.useState<{
     amount?: string;
@@ -107,9 +38,6 @@ export function WithdrawModal({
   }>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
-
-  const activeMeta =
-    WITHDRAW_METHODS.find((m) => m.value === method) ?? WITHDRAW_METHODS[0];
 
   React.useEffect(() => {
     if (!open) {
@@ -137,7 +65,7 @@ export function WithdrawModal({
     }
 
     if (accountRef.trim().length < 4) {
-      nextErrors.accountRef = `Enter a valid ${activeMeta.refLabel.toLowerCase()}.`;
+      nextErrors.accountRef = `Enter a valid destination ${method === "bkash" ? "bKash" : "Nagad"} number.`;
     }
 
     setFieldErrors(nextErrors);
@@ -156,12 +84,12 @@ export function WithdrawModal({
       onSuccess?.();
 
       toast({
-        title: "Withdrawal requested",
-        description: `${formatBDT(res.transaction.amountBDT)} queued via ${activeMeta.label} (Ref: ${res.transaction.reference}).`,
+        title: "উইথড্র রিকোয়েস্ট জমা হয়েছে",
+        description: `${formatBDT(res.transaction.amountBDT)} (${method === "bkash" ? "bKash" : "Nagad"}) — Ref: ${res.transaction.reference}`,
         variant: "success",
       });
 
-      setAmountInput("1000");
+      setAmountInput("500");
       setAccountRef("");
       onClose();
     } catch (err) {
@@ -185,13 +113,13 @@ export function WithdrawModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Withdraw BDT (৳)"
-      description="Request a payout from your available BN911 cash balance."
+      title="উইথড্র করুন (bKash / Nagad)"
+      description="আপনার অ্যাভেইলেবল BDT ব্যালেন্স থেকে সরাসরি bKash বা Nagad-এ উইথড্র রিকোয়েস্ট দিন।"
       className="max-h-[90vh] overflow-y-auto scrollbar-thin"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Available balance summary */}
-        <div className="flex items-center justify-between gap-3 rounded-btn border border-border bg-card px-3.5 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-btn border border-border bg-secondary/70 px-3.5 py-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Available to Withdraw
@@ -201,14 +129,14 @@ export function WithdrawModal({
             </p>
           </div>
           <p className="max-w-[180px] text-right text-[11px] leading-snug text-muted-foreground">
-            Bonus balance ({formatBDT(balance.bonusBDT, { decimals: 0 })}) is
+            Bonus ({formatBDT(balance.bonusBDT, { decimals: 0 })}) is
             non-withdrawable until wagering completes.
           </p>
         </div>
 
         {/* KYC notice */}
         {needsKycNotice ? (
-          <div className="flex items-start gap-2.5 rounded-btn border border-gold/35 bg-gold/10 px-3 py-2.5 text-xs text-foreground">
+          <div className="flex items-start gap-2.5 rounded-btn border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-foreground">
             <Info
               className="mt-0.5 h-4 w-4 shrink-0 text-gold"
               aria-hidden="true"
@@ -217,37 +145,50 @@ export function WithdrawModal({
               KYC status is{" "}
               <strong className="capitalize text-gold">{user?.kycStatus}</strong>
               . Larger payouts may require completed identity verification prior
-              to final settlement.
+              to settlement.
             </span>
           </div>
         ) : null}
 
-        {/* Method selector */}
+        {/* Strictly bKash & Nagad Only */}
         <div className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Payout Method
+            Payout Method (bKash / Nagad Only)
           </p>
-          <div className="grid grid-cols-3 gap-2">
-            {WITHDRAW_METHODS.map((item) => {
-              const active = method === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setMethod(item.value)}
-                  aria-pressed={active}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-btn border px-2.5 py-2 text-xs font-semibold transition-colors",
-                    active
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                  )}
-                >
-                  <MethodIcon method={item.value} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMethod("bkash")}
+              aria-pressed={method === "bkash"}
+              className={cn(
+                "flex items-center justify-center gap-2 rounded-btn border-2 px-3 py-3 text-sm font-bold transition-all",
+                method === "bkash"
+                  ? "border-[#E2136E] bg-[#E2136E]/10 text-[#E2136E] shadow-sm"
+                  : "border-border bg-card text-foreground hover:border-[#E2136E]/40"
+              )}
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E2136E] text-[11px] font-extrabold text-white">
+                b
+              </span>
+              <span>bKash</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMethod("nagad")}
+              aria-pressed={method === "nagad"}
+              className={cn(
+                "flex items-center justify-center gap-2 rounded-btn border-2 px-3 py-3 text-sm font-bold transition-all",
+                method === "nagad"
+                  ? "border-[#F6921E] bg-[#F6921E]/10 text-[#D97706] shadow-sm"
+                  : "border-border bg-card text-foreground hover:border-[#F6921E]/40"
+              )}
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F6921E] text-[11px] font-extrabold text-white">
+                ন
+              </span>
+              <span>Nagad</span>
+            </button>
           </div>
         </div>
 
@@ -288,18 +229,11 @@ export function WithdrawModal({
                 setFieldErrors((prev) => ({ ...prev, amount: undefined }));
               }}
               error={Boolean(fieldErrors.amount)}
-              aria-describedby={
-                fieldErrors.amount ? "withdraw-amount-error" : undefined
-              }
               className="font-numeric pl-8 font-semibold"
             />
           </div>
           {fieldErrors.amount ? (
-            <p
-              id="withdraw-amount-error"
-              role="alert"
-              className="text-xs text-danger"
-            >
+            <p role="alert" className="text-xs text-danger">
               {fieldErrors.amount}
             </p>
           ) : (
@@ -315,28 +249,21 @@ export function WithdrawModal({
             htmlFor="withdraw-ref"
             className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
           >
-            {activeMeta.refLabel}
+            Destination {method === "bkash" ? "bKash" : "Nagad"} Number
           </label>
           <Input
             id="withdraw-ref"
-            type="text"
-            placeholder={activeMeta.refPlaceholder}
+            type="tel"
+            placeholder={method === "bkash" ? "017XXXXXXXX" : "018XXXXXXXX"}
             value={accountRef}
             onChange={(e) => {
               setAccountRef(e.target.value);
               setFieldErrors((prev) => ({ ...prev, accountRef: undefined }));
             }}
             error={Boolean(fieldErrors.accountRef)}
-            aria-describedby={
-              fieldErrors.accountRef ? "withdraw-ref-error" : undefined
-            }
           />
           {fieldErrors.accountRef ? (
-            <p
-              id="withdraw-ref-error"
-              role="alert"
-              className="text-xs text-danger"
-            >
+            <p role="alert" className="text-xs text-danger">
               {fieldErrors.accountRef}
             </p>
           ) : null}
@@ -345,7 +272,7 @@ export function WithdrawModal({
         {submitError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-btn border border-danger/40 bg-danger/10 px-3 py-2.5 text-xs text-danger"
+            className="flex items-start gap-2 rounded-btn border border-danger/35 bg-danger/10 px-3 py-2.5 text-xs text-danger"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{submitError}</span>

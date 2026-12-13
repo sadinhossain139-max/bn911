@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Wallet } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff, Loader2, Users, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,8 +77,9 @@ function getPasswordStrength(password: string): PasswordStrength {
   };
 }
 
-export default function RegisterPage() {
+function RegisterFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const signIn = useAppStore((state) => state.signIn);
   const setUser = useAppStore((state) => state.setUser);
   const syncBalanceFromServer = useAppStore(
@@ -90,12 +91,22 @@ export default function RegisterPage() {
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [referralCode, setReferralCode] = React.useState(
+    () => (searchParams.get("ref") ?? "").trim().toUpperCase()
+  );
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [ageConfirmed, setAgeConfirmed] = React.useState(false);
   const [termsAccepted, setTermsAccepted] = React.useState(false);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    const refParam = (searchParams.get("ref") ?? "").trim().toUpperCase();
+    if (refParam) {
+      setReferralCode(refParam);
+    }
+  }, [searchParams]);
 
   const strength = React.useMemo(
     () => getPasswordStrength(password),
@@ -165,6 +176,7 @@ export default function RegisterPage() {
           password,
           isAgeVerified: ageConfirmed,
           acceptedTerms: termsAccepted,
+          referralCode: referralCode.trim().toUpperCase() || undefined,
         });
         if (profile) {
           setUser(profile);
@@ -215,7 +227,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <Card glow className="shadow-2xl shadow-black/40">
+    <Card glow className="shadow-xl shadow-slate-900/10">
       <CardHeader className="space-y-1.5 pb-4">
         <CardTitle className="text-2xl">Create your BN911 account</CardTitle>
         <CardDescription>
@@ -481,8 +493,29 @@ export default function RegisterPage() {
             ) : null}
           </div>
 
+          {/* Optional Referral Code (auto-filled from ?ref=CODE) */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="reg-referral"
+              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              Referral Code (Optional)
+            </label>
+            <Input
+              id="reg-referral"
+              name="referralCode"
+              type="text"
+              placeholder="e.g. BN7K9P2M"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              maxLength={16}
+              className="font-numeric uppercase"
+            />
+          </div>
+
           {/* Mandatory 18+ & Terms checkboxes */}
-          <div className="space-y-3 rounded-btn border border-border bg-elevated/50 p-3.5">
+          <div className="space-y-3 rounded-btn border border-border bg-secondary/60 p-3.5">
             <div className="space-y-1">
               <div className="flex items-start gap-2.5">
                 <input
@@ -497,7 +530,7 @@ export default function RegisterPage() {
                   aria-describedby={
                     errors.ageConfirmed ? "reg-age-error" : undefined
                   }
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-elevated accent-[#00E5FF]"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-emerald-600"
                 />
                 <label
                   htmlFor="reg-age-18"
@@ -538,7 +571,7 @@ export default function RegisterPage() {
                   aria-describedby={
                     errors.termsAccepted ? "reg-terms-error" : undefined
                   }
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-elevated accent-[#00E5FF]"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-emerald-600"
                 />
                 <label
                   htmlFor="reg-terms"
@@ -597,5 +630,13 @@ export default function RegisterPage() {
         </p>
       </CardFooter>
     </Card>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <RegisterFormContent />
+    </React.Suspense>
   );
 }

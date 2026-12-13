@@ -1,20 +1,29 @@
 import * as live from "./api-client";
 import * as mock from "./api-mock";
 import type {
+  AdminOverview,
+  AdminTransaction,
+  AdminUser,
   CrashBet,
   CrashRound,
   Game,
   GameCategory,
   GameSession,
+  HeroBanner,
   HeroSlide,
   KycStatus,
   LiveWinner,
+  MfsMethod,
   NotificationItem,
   PaginatedResponse,
+  PaymentChannel,
+  PaymentChannelAccountType,
   PaymentMethod,
   Promotion,
   Provider,
+  ReferralSummary,
   ResponsibleGamingSettings,
+  SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
@@ -54,6 +63,7 @@ export async function register(payload: {
   password: string;
   isAgeVerified: boolean;
   acceptedTerms: boolean;
+  referralCode?: string;
 }): Promise<UserProfile | null> {
   if (IS_LIVE_API) {
     const res = await live.liveRegister(payload);
@@ -135,7 +145,10 @@ export async function getTransactions(params?: {
 export async function createDeposit(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  channelId?: string;
+  senderAccount?: string;
+  trxId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return IS_LIVE_API
     ? live.liveCreateDeposit(payload)
@@ -271,4 +284,196 @@ export async function createSupportTicket(payload: {
   return {
     reference: `BN-${Math.floor(100000 + Math.random() * 900000)}`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Public CMS, Payment Channels & Referral
+// ---------------------------------------------------------------------------
+
+export async function getSiteNotices(): Promise<SiteNotice[]> {
+  return IS_LIVE_API ? live.liveGetSiteNotices() : mock.getSiteNotices();
+}
+
+export async function getHeroBanners(): Promise<HeroBanner[]> {
+  return IS_LIVE_API ? live.liveGetHeroBanners() : mock.getHeroBanners();
+}
+
+export async function getPaymentChannels(): Promise<PaymentChannel[]> {
+  return IS_LIVE_API ? live.liveGetPaymentChannels() : mock.getPaymentChannels();
+}
+
+export async function getMyReferral(): Promise<ReferralSummary> {
+  return IS_LIVE_API ? live.liveGetMyReferral() : mock.getMyReferral();
+}
+
+// ---------------------------------------------------------------------------
+// Admin Panel API
+// ---------------------------------------------------------------------------
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  return IS_LIVE_API ? live.liveGetAdminOverview() : mock.getAdminOverview();
+}
+
+export async function getAdminPaymentChannels(): Promise<PaymentChannel[]> {
+  return IS_LIVE_API
+    ? live.liveGetAdminPaymentChannels()
+    : mock.getAdminPaymentChannels();
+}
+
+export async function createPaymentChannel(payload: {
+  method: MfsMethod;
+  label: string;
+  accountNumber: string;
+  accountType: PaymentChannelAccountType;
+  instructionBn: string;
+  minDepositBDT?: number;
+  maxDepositBDT?: number;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<PaymentChannel> {
+  return IS_LIVE_API
+    ? live.liveCreatePaymentChannel(payload)
+    : mock.createPaymentChannel(payload);
+}
+
+export async function updatePaymentChannel(
+  id: string,
+  payload: Partial<{
+    method: MfsMethod;
+    label: string;
+    accountNumber: string;
+    accountType: PaymentChannelAccountType;
+    instructionBn: string;
+    minDepositBDT: number;
+    maxDepositBDT: number;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<PaymentChannel> {
+  return IS_LIVE_API
+    ? live.liveUpdatePaymentChannel(id, payload)
+    : mock.updatePaymentChannel(id, payload);
+}
+
+export async function deletePaymentChannel(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return IS_LIVE_API
+    ? live.liveDeletePaymentChannel(id)
+    : mock.deletePaymentChannel(id);
+}
+
+export async function getAdminTransactions(params?: {
+  type?: TransactionType | "all";
+  status?: TransactionStatus | "all";
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminTransaction>> {
+  return IS_LIVE_API
+    ? live.liveGetAdminTransactions(params)
+    : mock.getAdminTransactions(params);
+}
+
+export async function approveTransaction(
+  txId: string,
+  adminNote?: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return IS_LIVE_API
+    ? live.liveApproveTransaction(txId, adminNote)
+    : mock.approveTransaction(txId, adminNote);
+}
+
+export async function rejectTransaction(
+  txId: string,
+  reason: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return IS_LIVE_API
+    ? live.liveRejectTransaction(txId, reason)
+    : mock.rejectTransaction(txId, reason);
+}
+
+export async function getAdminNotices(): Promise<SiteNotice[]> {
+  return IS_LIVE_API ? live.liveGetAdminNotices() : mock.getAdminNotices();
+}
+
+export async function createNotice(payload: {
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  badge?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<SiteNotice> {
+  return IS_LIVE_API ? live.liveCreateNotice(payload) : mock.createNotice(payload);
+}
+
+export async function updateNotice(
+  id: string,
+  payload: Partial<{
+    title: string;
+    body: string;
+    imageUrl: string | null;
+    badge: string | null;
+    ctaLabel: string | null;
+    ctaHref: string | null;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<SiteNotice> {
+  return IS_LIVE_API
+    ? live.liveUpdateNotice(id, payload)
+    : mock.updateNotice(id, payload);
+}
+
+export async function deleteNotice(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return IS_LIVE_API ? live.liveDeleteNotice(id) : mock.deleteNotice(id);
+}
+
+export async function getAdminBanners(): Promise<HeroBanner[]> {
+  return IS_LIVE_API ? live.liveGetAdminBanners() : mock.getAdminBanners();
+}
+
+export async function createBanner(payload: {
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  ctaHref?: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<HeroBanner> {
+  return IS_LIVE_API ? live.liveCreateBanner(payload) : mock.createBanner(payload);
+}
+
+export async function updateBanner(
+  id: string,
+  payload: Partial<{
+    title: string;
+    subtitle: string | null;
+    imageUrl: string;
+    ctaHref: string;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<HeroBanner> {
+  return IS_LIVE_API
+    ? live.liveUpdateBanner(id, payload)
+    : mock.updateBanner(id, payload);
+}
+
+export async function deleteBanner(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return IS_LIVE_API ? live.liveDeleteBanner(id) : mock.deleteBanner(id);
+}
+
+export async function getAdminUsers(params?: {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminUser>> {
+  return IS_LIVE_API ? live.liveGetAdminUsers(params) : mock.getAdminUsers(params);
 }

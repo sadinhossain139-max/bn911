@@ -140,7 +140,7 @@ export default function LoginPage() {
   };
 
   return (
-    <Card glow className="shadow-2xl shadow-black/40">
+    <Card glow className="shadow-xl shadow-slate-900/10">
       <CardHeader className="space-y-1.5 pb-4">
         <CardTitle className="text-2xl">Sign in to BN911</CardTitle>
         <CardDescription>
@@ -267,7 +267,7 @@ export default function LoginPage() {
               type="checkbox"
               checked={rememberDevice}
               onChange={(e) => setRememberDevice(e.target.checked)}
-              className="h-4 w-4 rounded border-border bg-elevated text-primary accent-[#00E5FF]"
+              className="h-4 w-4 rounded border-border accent-emerald-600"
             />
             <label
               htmlFor="login-remember"

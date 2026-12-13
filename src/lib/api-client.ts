@@ -1,18 +1,27 @@
 import type {
+  AdminOverview,
+  AdminTransaction,
+  AdminUser,
   CrashBet,
   CrashRound,
   Game,
   GameCategory,
   GameSession,
+  HeroBanner,
   HeroSlide,
   KycStatus,
   LiveWinner,
+  MfsMethod,
   NotificationItem,
   PaginatedResponse,
+  PaymentChannel,
+  PaymentChannelAccountType,
   PaymentMethod,
   Promotion,
   Provider,
+  ReferralSummary,
   ResponsibleGamingSettings,
+  SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
@@ -209,6 +218,7 @@ export async function liveRegister(payload: {
   password: string;
   isAgeVerified: boolean;
   acceptedTerms: boolean;
+  referralCode?: string;
 }): Promise<LiveAuthResponse> {
   const res = await apiRequest<LiveAuthResponse>("/api/v1/auth/register", {
     method: "POST",
@@ -219,6 +229,7 @@ export async function liveRegister(payload: {
       password: payload.password,
       is_age_verified: payload.isAgeVerified,
       accepted_terms: payload.acceptedTerms,
+      referral_code: payload.referralCode || undefined,
     },
   });
   storeAuthTokens(res.access_token, res.refresh_token);
@@ -377,7 +388,10 @@ export async function liveGetTransactions(params?: {
 export async function liveCreateDeposit(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  channelId?: string;
+  senderAccount?: string;
+  trxId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
     "/api/v1/wallet/deposit",
@@ -385,7 +399,14 @@ export async function liveCreateDeposit(payload: {
       method: "POST",
       auth: true,
       headers: { "Idempotency-Key": createIdempotencyKey("dep") },
-      body: payload,
+      body: {
+        amountBDT: payload.amountBDT,
+        method: payload.method,
+        channelId: payload.channelId || undefined,
+        senderAccount: payload.senderAccount || payload.accountRef,
+        accountRef: payload.accountRef || payload.senderAccount,
+        trxId: payload.trxId || undefined,
+      },
     }
   );
 }
@@ -525,4 +546,262 @@ export async function liveCreateSupportTicket(payload: {
     auth: true,
     body: payload,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Public CMS, Payment Channels & Referral
+// ---------------------------------------------------------------------------
+
+export async function liveGetSiteNotices(): Promise<SiteNotice[]> {
+  return apiRequest<SiteNotice[]>("/api/v1/cms/notices");
+}
+
+export async function liveGetHeroBanners(): Promise<HeroBanner[]> {
+  return apiRequest<HeroBanner[]>("/api/v1/cms/banners");
+}
+
+export async function liveGetPaymentChannels(): Promise<PaymentChannel[]> {
+  return apiRequest<PaymentChannel[]>("/api/v1/wallet/payment-channels");
+}
+
+export async function liveGetMyReferral(): Promise<ReferralSummary> {
+  return apiRequest<ReferralSummary>("/api/v1/referral/me", { auth: true });
+}
+
+// ---------------------------------------------------------------------------
+// Admin Panel API
+// ---------------------------------------------------------------------------
+
+export async function liveGetAdminOverview(): Promise<AdminOverview> {
+  return apiRequest<AdminOverview>("/api/v1/admin/overview", { auth: true });
+}
+
+export async function liveGetAdminPaymentChannels(): Promise<PaymentChannel[]> {
+  return apiRequest<PaymentChannel[]>("/api/v1/admin/payment-channels", {
+    auth: true,
+  });
+}
+
+export async function liveCreatePaymentChannel(payload: {
+  method: MfsMethod;
+  label: string;
+  accountNumber: string;
+  accountType: PaymentChannelAccountType;
+  instructionBn: string;
+  minDepositBDT?: number;
+  maxDepositBDT?: number;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<PaymentChannel> {
+  return apiRequest<PaymentChannel>("/api/v1/admin/payment-channels", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveUpdatePaymentChannel(
+  id: string,
+  payload: Partial<{
+    method: MfsMethod;
+    label: string;
+    accountNumber: string;
+    accountType: PaymentChannelAccountType;
+    instructionBn: string;
+    minDepositBDT: number;
+    maxDepositBDT: number;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<PaymentChannel> {
+  return apiRequest<PaymentChannel>(
+    `/api/v1/admin/payment-channels/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveDeletePaymentChannel(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(
+    `/api/v1/admin/payment-channels/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      auth: true,
+    }
+  );
+}
+
+export async function liveGetAdminTransactions(params?: {
+  type?: TransactionType | "all";
+  status?: TransactionStatus | "all";
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminTransaction>> {
+  const qs = new URLSearchParams();
+  if (params?.type) qs.set("type", params.type);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<PaginatedResponse<AdminTransaction>>(
+    `/api/v1/admin/transactions${suffix}`,
+    { auth: true }
+  );
+}
+
+export async function liveApproveTransaction(
+  txId: string,
+  adminNote?: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
+    `/api/v1/admin/transactions/${encodeURIComponent(txId)}/approve`,
+    {
+      method: "POST",
+      auth: true,
+      body: adminNote ? { adminNote } : {},
+    }
+  );
+}
+
+export async function liveRejectTransaction(
+  txId: string,
+  reason: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
+    `/api/v1/admin/transactions/${encodeURIComponent(txId)}/reject`,
+    {
+      method: "POST",
+      auth: true,
+      body: { reason },
+    }
+  );
+}
+
+export async function liveGetAdminNotices(): Promise<SiteNotice[]> {
+  return apiRequest<SiteNotice[]>("/api/v1/admin/notices", { auth: true });
+}
+
+export async function liveCreateNotice(payload: {
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  badge?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<SiteNotice> {
+  return apiRequest<SiteNotice>("/api/v1/admin/notices", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveUpdateNotice(
+  id: string,
+  payload: Partial<{
+    title: string;
+    body: string;
+    imageUrl: string | null;
+    badge: string | null;
+    ctaLabel: string | null;
+    ctaHref: string | null;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<SiteNotice> {
+  return apiRequest<SiteNotice>(
+    `/api/v1/admin/notices/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveDeleteNotice(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(
+    `/api/v1/admin/notices/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      auth: true,
+    }
+  );
+}
+
+export async function liveGetAdminBanners(): Promise<HeroBanner[]> {
+  return apiRequest<HeroBanner[]>("/api/v1/admin/banners", { auth: true });
+}
+
+export async function liveCreateBanner(payload: {
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  ctaHref?: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<HeroBanner> {
+  return apiRequest<HeroBanner>("/api/v1/admin/banners", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveUpdateBanner(
+  id: string,
+  payload: Partial<{
+    title: string;
+    subtitle: string | null;
+    imageUrl: string;
+    ctaHref: string;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<HeroBanner> {
+  return apiRequest<HeroBanner>(
+    `/api/v1/admin/banners/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveDeleteBanner(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(
+    `/api/v1/admin/banners/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      auth: true,
+    }
+  );
+}
+
+export async function liveGetAdminUsers(params?: {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminUser>> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<PaginatedResponse<AdminUser>>(
+    `/api/v1/admin/users${suffix}`,
+    { auth: true }
+  );
 }

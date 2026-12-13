@@ -40,9 +40,19 @@ interface PersistedPreferences {
   sidebarCollapsed: boolean;
 }
 
+const ZERO_BALANCE: WalletBalance = {
+  availableBDT: 0,
+  bonusBDT: 0,
+  lockedBDT: 0,
+  currency: "BDT",
+  lastSyncedAt: "",
+};
+
 export interface AppStoreState extends PersistedPreferences {
   // Auth
   isAuthenticated: boolean;
+  authHydrating: boolean;
+  setAuthHydrating: (hydrating: boolean) => void;
   user: UserProfile | null;
   signIn: (payload?: SignInPayload) => void;
   setUser: (user: UserProfile | null) => void;
@@ -67,6 +77,8 @@ export interface AppStoreState extends PersistedPreferences {
   setDepositModalOpen: (open: boolean) => void;
   aiWidgetOpen: boolean;
   setAiWidgetOpen: (open: boolean) => void;
+  noticeBoardOpen: boolean;
+  setNoticeBoardOpen: (open: boolean) => void;
 
   // Notifications
   notifications: NotificationItem[];
@@ -86,14 +98,18 @@ const MAX_RECENTLY_PLAYED = 10;
 export const useAppStore = create<AppStoreState>()(
   persist(
     (set, get) => ({
-      // Auth (demo player signed in by default so all routes work immediately)
-      isAuthenticated: true,
-      user: { ...DEFAULT_DEMO_USER },
+      // Auth — ZERO mock flash in live mode!
+      isAuthenticated: !IS_LIVE_API,
+      authHydrating: IS_LIVE_API,
+      setAuthHydrating: (authHydrating) => set({ authHydrating }),
+      user: IS_LIVE_API
+        ? null
+        : { ...DEFAULT_DEMO_USER, isAdmin: true, referralCode: "BN911PRO" },
       signIn: (payload) => {
         if (!payload || (!payload.username && !payload.email && !payload.displayName)) {
           set({
             isAuthenticated: true,
-            user: { ...DEFAULT_DEMO_USER },
+            user: { ...DEFAULT_DEMO_USER, isAdmin: true, referralCode: "BN911PRO" },
           });
           return;
         }
@@ -108,6 +124,8 @@ export const useAppStore = create<AppStoreState>()(
           isAuthenticated: true,
           user: {
             ...DEFAULT_DEMO_USER,
+            isAdmin: !IS_LIVE_API,
+            referralCode: "BN911PRO",
             username,
             displayName: payload.displayName?.trim() || username,
             email: payload.email?.trim() || DEFAULT_DEMO_USER.email,
@@ -131,6 +149,8 @@ export const useAppStore = create<AppStoreState>()(
         set({
           isAuthenticated: false,
           user: null,
+          balance: { ...ZERO_BALANCE },
+          notifications: [],
           depositModalOpen: false,
         });
       },
@@ -139,8 +159,8 @@ export const useAppStore = create<AppStoreState>()(
           user: state.user ? { ...state.user, kycStatus } : null,
         })),
 
-      // Seamless Wallet Mirror
-      balance: { ...INITIAL_WALLET_BALANCE },
+      // Seamless Wallet Mirror — strictly ৳0.00 initial state in live mode
+      balance: IS_LIVE_API ? { ...ZERO_BALANCE } : { ...INITIAL_WALLET_BALANCE },
       hideBalance: false,
       toggleHideBalance: () =>
         set((state) => ({ hideBalance: !state.hideBalance })),
@@ -152,7 +172,7 @@ export const useAppStore = create<AppStoreState>()(
       },
 
       // Discovery & UX
-      favorites: ["super-ace", "aviator"],
+      favorites: IS_LIVE_API ? [] : ["super-ace", "aviator"],
       toggleFavorite: (slug) =>
         set((state) => {
           const exists = state.favorites.includes(slug);
@@ -181,9 +201,13 @@ export const useAppStore = create<AppStoreState>()(
       setDepositModalOpen: (open) => set({ depositModalOpen: open }),
       aiWidgetOpen: false,
       setAiWidgetOpen: (open) => set({ aiWidgetOpen: open }),
+      noticeBoardOpen: false,
+      setNoticeBoardOpen: (open) => set({ noticeBoardOpen: open }),
 
       // Notifications
-      notifications: INITIAL_NOTIFICATIONS.map((item) => ({ ...item })),
+      notifications: IS_LIVE_API
+        ? []
+        : INITIAL_NOTIFICATIONS.map((item) => ({ ...item })),
       setNotifications: (items) =>
         set({ notifications: items.map((item) => ({ ...item })) }),
       markNotificationRead: (id) => {

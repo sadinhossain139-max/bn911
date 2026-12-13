@@ -103,7 +103,7 @@ export function Toaster() {
             transition={{ duration: 0.18 }}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-card border p-3.5 shadow-xl shadow-black/50 backdrop-blur-md",
+              "pointer-events-auto flex items-start gap-3 rounded-card border bg-card p-3.5 shadow-lg shadow-slate-900/15 backdrop-blur-md",
               VARIANT_STYLES[item.variant]
             )}
           >

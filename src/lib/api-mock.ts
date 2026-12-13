@@ -13,18 +13,27 @@ import {
   MOCK_VIP_TIERS,
 } from "./mock-data";
 import type {
+  AdminOverview,
+  AdminTransaction,
+  AdminUser,
   CrashBet,
   CrashRound,
   Game,
   GameCategory,
   GameSession,
+  HeroBanner,
   HeroSlide,
   LiveWinner,
+  MfsMethod,
   PaginatedResponse,
+  PaymentChannel,
+  PaymentChannelAccountType,
   PaymentMethod,
   Promotion,
   Provider,
+  ReferralSummary,
   ResponsibleGamingSettings,
+  SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
@@ -303,11 +312,15 @@ export async function getTransactions(params?: {
 export async function createDeposit(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  channelId?: string;
+  senderAccount?: string;
+  trxId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   await simulateLatency(220, 400);
 
-  const { amountBDT, method, accountRef } = payload;
+  const { amountBDT, method, channelId, trxId } = payload;
+  const sender = (payload.senderAccount ?? payload.accountRef ?? "").trim();
 
   if (isFutureIsoTimestamp(serverState.rgSettings.selfExcludedUntil)) {
     throw new Error(
@@ -321,12 +334,12 @@ export async function createDeposit(payload: {
     );
   }
 
-  if (!Number.isFinite(amountBDT) || amountBDT < 100) {
-    throw new Error("Minimum deposit amount is ৳100.00.");
+  if (!Number.isFinite(amountBDT) || amountBDT < 200) {
+    throw new Error("Minimum deposit amount is ৳200.00.");
   }
 
-  if (!accountRef || accountRef.trim().length < 4) {
-    throw new Error("Please enter a valid payment account number or reference.");
+  if (sender.length < 4) {
+    throw new Error("Please enter a valid bKash or Nagad sender number.");
   }
 
   const dailyLimit = serverState.rgSettings.dailyDepositLimitBDT;
@@ -341,23 +354,30 @@ export async function createDeposit(payload: {
   }
 
   const now = new Date().toISOString();
+  const isPendingManual = Boolean(trxId || channelId);
   const transaction: Transaction = {
     id: `tx-${serverState.txSequence++}`,
     type: "deposit",
     method,
     amountBDT,
-    status: "completed",
+    status: isPendingManual ? "pending" : "completed",
     reference: createReference(METHOD_PREFIX[method]),
+    senderAccount: sender,
+    externalTrxId: trxId?.trim() || null,
     createdAt: now,
-    note: `${method.toUpperCase()} deposit (${accountRef.trim()})`,
+    note: isPendingManual
+      ? `${method.toUpperCase()} deposit (${sender}) | TrxID: ${trxId?.trim() ?? "N/A"}`
+      : `${method.toUpperCase()} deposit (${sender})`,
   };
 
   serverState.transactions = [transaction, ...serverState.transactions];
-  serverState.balance = {
-    ...serverState.balance,
-    availableBDT: serverState.balance.availableBDT + amountBDT,
-    lastSyncedAt: now,
-  };
+  if (!isPendingManual) {
+    serverState.balance = {
+      ...serverState.balance,
+      availableBDT: serverState.balance.availableBDT + amountBDT,
+      lastSyncedAt: now,
+    };
+  }
 
   return {
     transaction: { ...transaction },
@@ -607,4 +627,536 @@ export async function updateResponsibleGamingLimits(
   };
 
   return { ...serverState.rgSettings };
+}
+
+// ---------------------------------------------------------------------------
+// Mock CMS, Payment Channels, Referral & Admin State (Offline Preview)
+// ---------------------------------------------------------------------------
+
+let mockPaymentChannels: PaymentChannel[] = [
+  {
+    id: "ch-bkash-1",
+    method: "bkash",
+    label: "bKash Personal",
+    accountNumber: "01700-000001",
+    accountType: "personal",
+    instructionBn:
+      "এই নম্বরে Send Money করে নিচে আপনার bKash নম্বর ও TrxID সাবমিট করুন।",
+    minDepositBDT: 200,
+    maxDepositBDT: 100000,
+    isActive: true,
+    sortOrder: 1,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "ch-nagad-1",
+    method: "nagad",
+    label: "Nagad Personal",
+    accountNumber: "01800-000002",
+    accountType: "personal",
+    instructionBn:
+      "এই নম্বরে Send Money করে নিচে আপনার Nagad নম্বর ও TrxID সাবমিট করুন।",
+    minDepositBDT: 200,
+    maxDepositBDT: 100000,
+    isActive: true,
+    sortOrder: 2,
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+let mockSiteNotices: SiteNotice[] = [
+  {
+    id: "notice-1",
+    title: "BN911 প্ল্যাটফর্মে স্বাগতম — ১০০% ওয়েলকাম বোনাস!",
+    body: "প্রথম ডিপোজিটে ৳২৫,০০০ পর্যন্ত ১০০% ওয়েলকাম ম্যাচ বোনাস (১৫x ওয়েজারিং) এবং স্বচ্ছ BDT সিমলেস ওয়ালেট সুবিধা উপভোগ করুন।",
+    imageUrl: null,
+    badge: "জরুরি নোটিশ",
+    ctaLabel: "বোনাস দেখুন",
+    ctaHref: "/promotions",
+    isActive: true,
+    sortOrder: 1,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "notice-2",
+    title: "দ্রুত bKash ও Nagad ডিপোজিট নির্দেশনা",
+    body: "ডিপোজিট পেজে প্রদর্শিত অফিসিয়াল bKash বা Nagad নম্বরে Send Money করার পর আপনার প্রেরক নম্বর ও সঠিক TrxID দিন। অ্যাডমিন যাচাইয়ের পর ব্যালেন্স যুক্ত হবে।",
+    imageUrl: null,
+    badge: "পেমেন্ট",
+    ctaLabel: "ডিপোজিট করুন",
+    ctaHref: "/wallet?tab=deposit",
+    isActive: true,
+    sortOrder: 2,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "notice-3",
+    title: "রেফারেল ও VIP সারপ্রাইজ রিওয়ার্ড",
+    body: "বন্ধুদের আমন্ত্রণ জানিয়ে আপনার রেফারেল প্রগ্রেস ট্র্যাক করুন এবং Bronze থেকে Diamond VIP টায়ারে সাপ্তাহিক ১২% পর্যন্ত ক্যাশব্যাক আনলক করুন।",
+    imageUrl: null,
+    badge: "বোনাস",
+    ctaLabel: "রেফারেল দেখুন",
+    ctaHref: "/referral",
+    isActive: true,
+    sortOrder: 3,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+let mockHeroBanners: HeroBanner[] = [
+  {
+    id: "banner-1",
+    title: "১০০% ওয়েলকাম ডিপোজিট ম্যাচ ৳২৫,০০০ পর্যন্ত",
+    subtitle: "bKash ও Nagad-এ দ্রুত BDT ডিপোজিট — স্লট ও ক্র্যাশ গেমে স্বচ্ছ ১৫x ওয়েজারিং।",
+    imageUrl: "/assets/banners/welcome-bonus.svg",
+    ctaHref: "/promotions",
+    isActive: true,
+    sortOrder: 1,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "banner-2",
+    title: "Aviator লাইভ ক্র্যাশ অ্যারেনা",
+    subtitle: "রিয়েল-টাইম মাল্টিপ্লায়ার ও সার্ভার-ভেরিফাইড BDT সেটেলমেন্ট।",
+    imageUrl: "/assets/banners/aviator-crash.svg",
+    ctaHref: "/crash",
+    isActive: true,
+    sortOrder: 2,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "banner-3",
+    title: "BN911 VIP ক্লাব ও সাপ্তাহিক ক্যাশব্যাক",
+    subtitle: "প্রতি সপ্তাহে ১২% পর্যন্ত ক্যাশব্যাক এবং দ্রুত উইথড্রয়াল সুবিধা।",
+    imageUrl: "/assets/banners/vip-cashback.svg",
+    ctaHref: "/vip",
+    isActive: true,
+    sortOrder: 3,
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+export async function getSiteNotices(): Promise<SiteNotice[]> {
+  await simulateLatency(120, 200);
+  return mockSiteNotices
+    .filter((n) => n.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function getHeroBanners(): Promise<HeroBanner[]> {
+  await simulateLatency(120, 200);
+  return mockHeroBanners
+    .filter((b) => b.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function getPaymentChannels(): Promise<PaymentChannel[]> {
+  await simulateLatency(120, 200);
+  return mockPaymentChannels
+    .filter((c) => c.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function getMyReferral(): Promise<ReferralSummary> {
+  await simulateLatency(140, 220);
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://bn911.app";
+  return {
+    referralCode: "BN911PRO",
+    referralLink: `${origin}/auth/register?ref=BN911PRO`,
+    totalReferredCount: 3,
+    activeReferredCount: 2,
+    totalBonusEarnedBDT: 1500,
+    referrals: [
+      {
+        id: "ref-1",
+        usernameMasked: "tan***91",
+        joinedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+        isActive: true,
+      },
+      {
+        id: "ref-2",
+        usernameMasked: "sak***bd",
+        joinedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+        isActive: true,
+      },
+      {
+        id: "ref-3",
+        usernameMasked: "rif***24",
+        joinedAt: new Date(Date.now() - 9 * 86400000).toISOString(),
+        isActive: false,
+      },
+    ],
+  };
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  await simulateLatency(120, 200);
+  const pendingDeposits = serverState.transactions.filter(
+    (t) => t.type === "deposit" && t.status === "pending"
+  );
+  const pendingWithdrawals = serverState.transactions.filter(
+    (t) => t.type === "withdraw" && (t.status === "pending" || t.status === "processing")
+  );
+  return {
+    totalUsers: 128,
+    pendingDepositsCount: pendingDeposits.length,
+    pendingDepositsBDT: pendingDeposits.reduce((s, t) => s + t.amountBDT, 0),
+    pendingWithdrawalsCount: pendingWithdrawals.length,
+    pendingWithdrawalsBDT: pendingWithdrawals.reduce((s, t) => s + t.amountBDT, 0),
+    activePaymentChannelsCount: mockPaymentChannels.filter((c) => c.isActive).length,
+    activeNoticesCount: mockSiteNotices.filter((n) => n.isActive).length,
+    activeBannersCount: mockHeroBanners.filter((b) => b.isActive).length,
+  };
+}
+
+export async function getAdminPaymentChannels(): Promise<PaymentChannel[]> {
+  await simulateLatency(100, 180);
+  return [...mockPaymentChannels].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function createPaymentChannel(payload: {
+  method: MfsMethod;
+  label: string;
+  accountNumber: string;
+  accountType: PaymentChannelAccountType;
+  instructionBn: string;
+  minDepositBDT?: number;
+  maxDepositBDT?: number;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<PaymentChannel> {
+  await simulateLatency(150, 240);
+  const created: PaymentChannel = {
+    id: `ch-${Date.now()}`,
+    method: payload.method,
+    label: payload.label,
+    accountNumber: payload.accountNumber,
+    accountType: payload.accountType,
+    instructionBn: payload.instructionBn,
+    minDepositBDT: payload.minDepositBDT ?? 200,
+    maxDepositBDT: payload.maxDepositBDT ?? 100000,
+    isActive: payload.isActive ?? true,
+    sortOrder: payload.sortOrder ?? mockPaymentChannels.length + 1,
+    updatedAt: new Date().toISOString(),
+  };
+  mockPaymentChannels = [...mockPaymentChannels, created];
+  return created;
+}
+
+export async function updatePaymentChannel(
+  id: string,
+  payload: Partial<{
+    method: MfsMethod;
+    label: string;
+    accountNumber: string;
+    accountType: PaymentChannelAccountType;
+    instructionBn: string;
+    minDepositBDT: number;
+    maxDepositBDT: number;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<PaymentChannel> {
+  await simulateLatency(120, 200);
+  let updated: PaymentChannel | null = null;
+  mockPaymentChannels = mockPaymentChannels.map((ch) => {
+    if (ch.id !== id) return ch;
+    updated = { ...ch, ...payload, updatedAt: new Date().toISOString() };
+    return updated;
+  });
+  if (!updated) throw new Error("Payment channel not found.");
+  return updated;
+}
+
+export async function deletePaymentChannel(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  await simulateLatency(100, 180);
+  mockPaymentChannels = mockPaymentChannels.filter((c) => c.id !== id);
+  return { deleted: true, id };
+}
+
+export async function getAdminTransactions(params?: {
+  type?: TransactionType | "all";
+  status?: TransactionStatus | "all";
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminTransaction>> {
+  await simulateLatency(140, 220);
+  const type = params?.type ?? "all";
+  const status = params?.status ?? "pending";
+  const page = Math.max(1, params?.page ?? 1);
+  const pageSize = Math.max(1, params?.pageSize ?? 20);
+
+  const filtered = serverState.transactions.filter((tx) => {
+    if (type !== "all" && tx.type !== type) return false;
+    if (status !== "all" && tx.status !== status) return false;
+    return true;
+  });
+
+  const mapped: AdminTransaction[] = filtered.map((tx) => ({
+    id: tx.id,
+    userId: "usr-demo-911",
+    username: "rafiq_bd911",
+    userPhone: "+8801712348842",
+    type: tx.type,
+    method: tx.method ?? null,
+    amountBDT: tx.amountBDT,
+    balanceBeforeBDT: serverState.balance.availableBDT,
+    balanceAfterBDT: serverState.balance.availableBDT,
+    status: tx.status,
+    reference: tx.reference,
+    senderAccount: tx.senderAccount ?? "01712348842",
+    externalTrxId: tx.externalTrxId ?? null,
+    note: tx.note ?? null,
+    createdAt: tx.createdAt,
+  }));
+
+  const total = mapped.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    items: mapped.slice(start, start + pageSize),
+    total,
+    page: safePage,
+    pageSize,
+    totalPages,
+  };
+}
+
+export async function approveTransaction(
+  txId: string,
+  adminNote?: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  await simulateLatency(180, 260);
+  const target = serverState.transactions.find((t) => t.id === txId);
+  if (!target) throw new Error("Transaction not found.");
+  if (target.status !== "pending") throw new Error("Transaction is not pending.");
+
+  const now = new Date().toISOString();
+  target.status = "completed";
+  if (adminNote) {
+    target.note = `${target.note ?? ""} | Admin: ${adminNote}`.trim();
+  }
+  if (target.type === "deposit") {
+    serverState.balance = {
+      ...serverState.balance,
+      availableBDT: serverState.balance.availableBDT + target.amountBDT,
+      lastSyncedAt: now,
+    };
+  }
+  return { transaction: { ...target }, balance: { ...serverState.balance } };
+}
+
+export async function rejectTransaction(
+  txId: string,
+  reason: string
+): Promise<{ transaction: Transaction; balance: WalletBalance }> {
+  await simulateLatency(180, 260);
+  const target = serverState.transactions.find((t) => t.id === txId);
+  if (!target) throw new Error("Transaction not found.");
+  if (target.status !== "pending") throw new Error("Transaction is not pending.");
+
+  const now = new Date().toISOString();
+  target.status = "failed";
+  target.note = `${target.note ?? ""} | Rejected: ${reason}`.trim();
+  if (target.type === "withdraw") {
+    serverState.balance = {
+      ...serverState.balance,
+      availableBDT: serverState.balance.availableBDT + target.amountBDT,
+      lastSyncedAt: now,
+    };
+  }
+  return { transaction: { ...target }, balance: { ...serverState.balance } };
+}
+
+export async function getAdminNotices(): Promise<SiteNotice[]> {
+  await simulateLatency(100, 180);
+  return [...mockSiteNotices].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function createNotice(payload: {
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  badge?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<SiteNotice> {
+  await simulateLatency(140, 220);
+  const now = new Date().toISOString();
+  const created: SiteNotice = {
+    id: `notice-${Date.now()}`,
+    title: payload.title,
+    body: payload.body,
+    imageUrl: payload.imageUrl ?? null,
+    badge: payload.badge ?? null,
+    ctaLabel: payload.ctaLabel ?? null,
+    ctaHref: payload.ctaHref ?? null,
+    isActive: payload.isActive ?? true,
+    sortOrder: payload.sortOrder ?? mockSiteNotices.length + 1,
+    createdAt: now,
+    updatedAt: now,
+  };
+  mockSiteNotices = [...mockSiteNotices, created];
+  return created;
+}
+
+export async function updateNotice(
+  id: string,
+  payload: Partial<{
+    title: string;
+    body: string;
+    imageUrl: string | null;
+    badge: string | null;
+    ctaLabel: string | null;
+    ctaHref: string | null;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<SiteNotice> {
+  await simulateLatency(120, 200);
+  let updated: SiteNotice | null = null;
+  mockSiteNotices = mockSiteNotices.map((n) => {
+    if (n.id !== id) return n;
+    updated = { ...n, ...payload, updatedAt: new Date().toISOString() };
+    return updated;
+  });
+  if (!updated) throw new Error("Notice not found.");
+  return updated;
+}
+
+export async function deleteNotice(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  await simulateLatency(100, 180);
+  mockSiteNotices = mockSiteNotices.filter((n) => n.id !== id);
+  return { deleted: true, id };
+}
+
+export async function getAdminBanners(): Promise<HeroBanner[]> {
+  await simulateLatency(100, 180);
+  return [...mockHeroBanners].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function createBanner(payload: {
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  ctaHref?: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}): Promise<HeroBanner> {
+  await simulateLatency(140, 220);
+  const created: HeroBanner = {
+    id: `banner-${Date.now()}`,
+    title: payload.title,
+    subtitle: payload.subtitle ?? null,
+    imageUrl: payload.imageUrl,
+    ctaHref: payload.ctaHref ?? "/promotions",
+    isActive: payload.isActive ?? true,
+    sortOrder: payload.sortOrder ?? mockHeroBanners.length + 1,
+    updatedAt: new Date().toISOString(),
+  };
+  mockHeroBanners = [...mockHeroBanners, created];
+  return created;
+}
+
+export async function updateBanner(
+  id: string,
+  payload: Partial<{
+    title: string;
+    subtitle: string | null;
+    imageUrl: string;
+    ctaHref: string;
+    isActive: boolean;
+    sortOrder: number;
+  }>
+): Promise<HeroBanner> {
+  await simulateLatency(120, 200);
+  let updated: HeroBanner | null = null;
+  mockHeroBanners = mockHeroBanners.map((b) => {
+    if (b.id !== id) return b;
+    updated = { ...b, ...payload, updatedAt: new Date().toISOString() };
+    return updated;
+  });
+  if (!updated) throw new Error("Banner not found.");
+  return updated;
+}
+
+export async function deleteBanner(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  await simulateLatency(100, 180);
+  mockHeroBanners = mockHeroBanners.filter((b) => b.id !== id);
+  return { deleted: true, id };
+}
+
+export async function getAdminUsers(params?: {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PaginatedResponse<AdminUser>> {
+  await simulateLatency(120, 200);
+  const q = (params?.search ?? "").trim().toLowerCase();
+  const baseUsers: AdminUser[] = [
+    {
+      id: "usr-demo-911",
+      username: "rafiq_bd911",
+      displayName: "Rafiqul Islam",
+      email: "rafiq@bn911.example",
+      phone: "+8801712348842",
+      vipTier: "Gold",
+      kycStatus: "verified",
+      isAdmin: true,
+      isActive: true,
+      referralCode: "BN911PRO",
+      availableBDT: serverState.balance.availableBDT,
+      bonusBDT: serverState.balance.bonusBDT,
+      lockedBDT: serverState.balance.lockedBDT,
+      totalWageredBDT: 1485000,
+      createdAt: new Date(Date.now() - 45 * 86400000).toISOString(),
+    },
+    {
+      id: "usr-demo-912",
+      username: "tanvir_dhaka",
+      displayName: "Tanvir Ahmed",
+      email: "tanvir@example.com",
+      phone: "+8801819223344",
+      vipTier: "Silver",
+      kycStatus: "pending",
+      isAdmin: false,
+      isActive: true,
+      referralCode: "BN7K9P2M",
+      availableBDT: 4850,
+      bonusBDT: 500,
+      lockedBDT: 0,
+      totalWageredBDT: 310000,
+      createdAt: new Date(Date.now() - 12 * 86400000).toISOString(),
+    },
+  ];
+  const filtered = q
+    ? baseUsers.filter(
+        (u) =>
+          u.username.toLowerCase().includes(q) ||
+          u.phone.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q)
+      )
+    : baseUsers;
+
+  return {
+    items: filtered,
+    total: filtered.length,
+    page: 1,
+    pageSize: params?.pageSize ?? 20,
+    totalPages: 1,
+  };
 }

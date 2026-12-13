@@ -3,87 +3,86 @@
 @tailwind utilities;
 
 @layer base {
-  :root,
-  .dark {
-    color-scheme: dark;
+  :root {
+    color-scheme: light;
 
-    /* Core surfaces */
-    --background: 220 29% 6.1%; /* #0B0E14 */
-    --foreground: 210 40% 98%; /* #F8FAFC */
+    /* Crisp Bangladeshi light portal surfaces */
+    --background: 220 33% 97%; /* #F4F6FA */
+    --foreground: 222.2 47.4% 11.2%; /* #0F172A */
 
-    --card: 223.3 31% 11.4%; /* #141926 */
-    --card-foreground: 210 40% 98%; /* #F8FAFC */
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 222.2 47.4% 11.2%; /* #0F172A */
 
-    --popover: 221.7 29.1% 15.5%; /* #1C2333 */
-    --popover-foreground: 210 40% 98%; /* #F8FAFC */
+    --popover: 210 40% 98%; /* #F8FAFC */
+    --popover-foreground: 222.2 47.4% 11.2%; /* #0F172A */
 
-    /* Brand & semantic accents */
-    --primary: 186.1 100% 50%; /* #00E5FF */
-    --primary-foreground: 220 29% 6.1%; /* #0B0E14 (WCAG AA contrast) */
+    /* Brand & semantic accents: Emerald-Teal + Royal Gold */
+    --primary: 161 94% 31%; /* #059669 */
+    --primary-foreground: 0 0% 100%; /* #FFFFFF */
 
-    --secondary: 221.7 29.1% 15.5%; /* #1C2333 */
-    --secondary-foreground: 210 40% 98%; /* #F8FAFC */
+    --secondary: 210 40% 96%; /* #F1F5F9 */
+    --secondary-foreground: 222.2 47.4% 11.2%; /* #0F172A */
 
-    --muted: 221.7 29.1% 15.5%; /* #1C2333 */
-    --muted-foreground: 215 20.2% 65.1%; /* #94A3B8 */
+    --muted: 210 40% 96%; /* #F1F5F9 */
+    --muted-foreground: 215.4 16.3% 42%; /* #5A6B82 (WCAG AA on white) */
 
-    --accent: 221.7 29.1% 15.5%; /* #1C2333 */
-    --accent-foreground: 210 40% 98%; /* #F8FAFC */
+    --accent: 158 64% 94%; /* Soft emerald tint */
+    --accent-foreground: 161 94% 24%;
 
-    --gold: 43.9 89.9% 61%; /* #F5C542 */
-    --gold-foreground: 220 29% 6.1%; /* #0B0E14 */
+    --gold: 36 92% 42%; /* #D97706 Royal Gold (high contrast on white) */
+    --gold-foreground: 0 0% 100%; /* #FFFFFF */
 
-    --success: 142.1 70.6% 45.3%; /* #22C55E */
-    --success-foreground: 220 29% 6.1%; /* #0B0E14 */
+    --success: 142.1 76.2% 36.3%; /* #16A34A */
+    --success-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%; /* #EF4444 */
-    --destructive-foreground: 210 40% 98%; /* #F8FAFC */
+    --destructive: 0 72.2% 50.6%; /* #DC2626 */
+    --destructive-foreground: 0 0% 100%;
 
     /* Borders & focus rings */
-    --border: 220 30.8% 21%; /* #253046 */
-    --input: 220 30.8% 21%; /* #253046 */
-    --ring: 186.1 100% 50%; /* #00E5FF */
+    --border: 214.3 31.8% 89%; /* #E2E8F0 */
+    --input: 214.3 31.8% 86%;
+    --ring: 161 94% 31%; /* #059669 */
 
     /* Radii: 12px cards, 8px buttons */
     --radius: 0.75rem;
     --radius-button: 0.5rem;
   }
 
-  /* Responsible Gaming calm theme: muted slate-teal, reduced glare, zero neon glow */
+  /* Responsible Gaming calm theme: muted slate-teal, low-glare, zero promo gold or glow */
   .rg-calm-theme {
-    --background: 218 22% 10%;
-    --foreground: 210 24% 88%;
+    --background: 204 26% 95%; /* #EFF4F6 */
+    --foreground: 215 28% 17%; /* #1F2937 */
 
-    --card: 218 20% 14%;
-    --card-foreground: 210 24% 88%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 17%;
 
-    --popover: 218 19% 18%;
-    --popover-foreground: 210 24% 88%;
+    --popover: 204 20% 97%;
+    --popover-foreground: 215 28% 17%;
 
-    --primary: 186 38% 48%;
-    --primary-foreground: 218 28% 10%;
+    --primary: 176 74% 26%; /* Calm muted teal #11756D */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 18% 18%;
-    --secondary-foreground: 210 22% 86%;
+    --secondary: 204 20% 93%;
+    --secondary-foreground: 215 25% 24%;
 
-    --muted: 218 18% 18%;
-    --muted-foreground: 215 16% 62%;
+    --muted: 204 20% 93%;
+    --muted-foreground: 215 16% 44%;
 
-    --accent: 218 18% 20%;
-    --accent-foreground: 210 24% 88%;
+    --accent: 204 20% 92%;
+    --accent-foreground: 215 28% 17%;
 
-    --gold: 42 46% 58%;
-    --gold-foreground: 218 28% 10%;
+    --gold: 215 18% 42%;
+    --gold-foreground: 0 0% 100%;
 
-    --success: 148 38% 46%;
-    --success-foreground: 218 28% 10%;
+    --success: 162 48% 34%;
+    --success-foreground: 0 0% 100%;
 
-    --destructive: 0 56% 56%;
-    --destructive-foreground: 210 24% 94%;
+    --destructive: 0 58% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 218 18% 24%;
-    --input: 218 18% 24%;
-    --ring: 186 38% 48%;
+    --border: 206 20% 85%;
+    --input: 206 20% 85%;
+    --ring: 176 74% 26%;
   }
 
   * {
@@ -95,11 +94,15 @@
     color: hsl(var(--foreground));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
   }
 
   body {
     @apply bg-background text-foreground font-sans;
     min-height: 100vh;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
   }
 
   h1,
@@ -126,23 +129,23 @@
     font-feature-settings: "tnum" 1, "lnum" 1;
   }
 
-  /* Subtle cyan hover border glow for interactive cards */
+  /* Crisp soft elevation hover for interactive light-theme cards */
   .card-glow {
     transition:
-      border-color 200ms ease,
-      box-shadow 200ms ease,
-      transform 200ms ease;
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 180ms ease;
   }
 
   .card-glow:hover,
   .card-glow:focus-within {
-    border-color: #00e5ff;
+    border-color: rgba(5, 150, 105, 0.45);
     box-shadow:
-      0 0 0 1px rgba(0, 229, 255, 0.3),
-      0 8px 24px -6px rgba(0, 229, 255, 0.22);
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 10px 24px -8px rgba(5, 150, 105, 0.16);
   }
 
-  /* Suppress neon glow inside Responsible Gaming calm scope */
+  /* Suppress hover elevation inside Responsible Gaming calm scope */
   .rg-calm-theme .card-glow,
   .rg-calm-theme .card-glow:hover,
   .rg-calm-theme .card-glow:focus-within {
@@ -150,7 +153,7 @@
     box-shadow: none;
   }
 
-  /* Clean thin dark scrollbar */
+  /* Clean thin light scrollbar */
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) transparent;
@@ -171,10 +174,10 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background-color: hsl(var(--muted-foreground) / 0.6);
+    background-color: hsl(var(--muted-foreground) / 0.5);
   }
 
-  /* Live Winners horizontal marquee */
+  /* Horizontal marquee for Live Winners & Notice Strip */
   .animate-marquee {
     display: flex;
     width: max-content;
@@ -185,6 +188,11 @@
   .animate-marquee:hover {
     animation-play-state: paused;
   }
+
+  /* Tasteful golden glow pulse for floating Surprise Bonus FAB */
+  .animate-bonus-glow {
+    animation: bn911-bonus-glow 2.4s ease-in-out infinite;
+  }
 }
 
 @keyframes bn911-marquee {
@@ -193,6 +201,20 @@
   }
   100% {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes bn911-bonus-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 6px 20px -4px rgba(217, 119, 6, 0.45),
+      0 0 0 0 rgba(245, 158, 11, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 10px 26px -4px rgba(217, 119, 6, 0.65),
+      0 0 0 6px rgba(245, 158, 11, 0);
   }
 }
 
@@ -206,7 +228,8 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-marquee {
+  .animate-marquee,
+  .animate-bonus-glow {
     animation: none !important;
     transform: none !important;
   }

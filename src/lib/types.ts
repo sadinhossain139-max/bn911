@@ -125,6 +125,8 @@ export interface Transaction {
   amountBDT: number;
   status: TransactionStatus;
   reference: string;
+  senderAccount?: string | null;
+  externalTrxId?: string | null;
   createdAt: string;
   note?: string;
 }
@@ -188,6 +190,8 @@ export interface UserProfile {
   totalWageredBDT: number;
   kycStatus: KycStatus;
   isAgeVerified: boolean;
+  isAdmin?: boolean;
+  referralCode?: string;
   joinedAt: string;
 }
 
@@ -217,4 +221,109 @@ export interface GameSession {
   launchUrl: string;
   expiresAt: string;
   serverBalanceBDT: number;
+}
+
+export type MfsMethod = "bkash" | "nagad";
+export type PaymentChannelAccountType = "personal" | "agent" | "merchant";
+
+export interface PaymentChannel {
+  id: string;
+  method: MfsMethod;
+  label: string;
+  accountNumber: string;
+  accountType: PaymentChannelAccountType;
+  instructionBn: string;
+  minDepositBDT: number;
+  maxDepositBDT: number;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export interface SiteNotice {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  badge?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HeroBanner {
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  ctaHref: string;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export interface ReferredUserItem {
+  id: string;
+  usernameMasked: string;
+  joinedAt: string;
+  isActive: boolean;
+}
+
+export interface ReferralSummary {
+  referralCode: string;
+  referralLink: string;
+  totalReferredCount: number;
+  activeReferredCount: number;
+  totalBonusEarnedBDT: number;
+  referrals: ReferredUserItem[];
+}
+
+export interface AdminOverview {
+  totalUsers: number;
+  pendingDepositsCount: number;
+  pendingDepositsBDT: number;
+  pendingWithdrawalsCount: number;
+  pendingWithdrawalsBDT: number;
+  activePaymentChannelsCount: number;
+  activeNoticesCount: number;
+  activeBannersCount: number;
+}
+
+export interface AdminTransaction {
+  id: string;
+  userId: string;
+  username: string;
+  userPhone: string;
+  type: TransactionType;
+  method?: PaymentMethod | null;
+  amountBDT: number;
+  balanceBeforeBDT: number;
+  balanceAfterBDT: number;
+  status: TransactionStatus;
+  reference: string;
+  senderAccount?: string | null;
+  externalTrxId?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  vipTier: VipTierName;
+  kycStatus: KycStatus;
+  isAdmin: boolean;
+  isActive: boolean;
+  referralCode?: string | null;
+  availableBDT: number;
+  bonusBDT: number;
+  lockedBDT: number;
+  totalWageredBDT: number;
+  createdAt: string;
 }

@@ -12,8 +12,10 @@ import {
   Menu,
   Plus,
   Search,
+  Settings,
   Shield,
   ShieldCheck,
+  Users,
   Wallet,
   X,
   Zap,
@@ -22,6 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { WalletChip } from "@/components/wallet/WalletChip";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -35,6 +38,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   const pathname = usePathname();
 
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
+  const authHydrating = useAppStore((state) => state.authHydrating);
   const user = useAppStore((state) => state.user);
   const signOut = useAppStore((state) => state.signOut);
   const globalSearch = useAppStore((state) => state.globalSearch);
@@ -120,28 +124,28 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
     : "BN";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur-md">
+      <div className="flex h-16 items-center justify-between gap-2.5 px-3.5 sm:px-4 lg:px-6">
         {/* Left: mobile menu + brand mark */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-elevated text-foreground transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-secondary text-foreground transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <Link
             href="/"
-            className="group flex items-center gap-2.5 rounded-btn py-1 focus-visible:outline-none"
+            className="group flex items-center gap-2 rounded-btn py-1 focus-visible:outline-none"
             aria-label="BN911 Home"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-btn border border-primary/40 bg-primary/15 text-primary shadow-sm shadow-primary/20 transition-colors group-hover:bg-primary/20">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-btn bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105">
               <Shield className="h-5 w-5" aria-hidden="true" />
               <Zap
-                className="absolute h-2.5 w-2.5 fill-primary text-primary"
+                className="absolute h-2.5 w-2.5 fill-amber-300 text-amber-300"
                 aria-hidden="true"
               />
             </span>
@@ -168,7 +172,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               onChange={handleSearchChange}
               placeholder="Search games, providers, slots, crash..."
               aria-label="Search games and providers"
-              className="pl-9 pr-8"
+              className="bg-secondary/70 pl-9 pr-8"
             />
             {globalSearch ? (
               <button
@@ -183,16 +187,21 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           </div>
         </form>
 
-        {/* Right: wallet, deposit, notifications, avatar OR auth actions */}
-        {isAuthenticated && user ? (
-          <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Right: hydrating skeleton OR wallet/deposit/notifications/avatar OR auth actions */}
+        {authHydrating ? (
+          <div className="flex items-center gap-2" aria-label="Loading account">
+            <Skeleton className="h-10 w-28 rounded-btn" />
+            <Skeleton className="h-10 w-10 rounded-btn" />
+          </div>
+        ) : isAuthenticated && user ? (
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <WalletChip />
 
             <Button
               variant="primary"
               size="md"
               onClick={handleDepositClick}
-              className="px-3 sm:px-4"
+              className="px-2.5 sm:px-4"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Deposit</span>
@@ -209,7 +218,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 aria-label={`Notifications (${unreadCount} unread)`}
                 aria-expanded={notifOpen}
                 aria-haspopup="true"
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (
@@ -223,7 +232,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div
                   role="dialog"
                   aria-label="Notifications"
-                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-elevated shadow-2xl shadow-black/60"
+                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-card shadow-xl shadow-slate-900/10"
                 >
                   <div className="flex items-center justify-between border-b border-border px-4 py-3">
                     <span className="font-display text-sm font-semibold text-foreground">
@@ -246,33 +255,39 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   </div>
 
                   <div className="max-h-80 divide-y divide-border/70 overflow-y-auto scrollbar-thin">
-                    {notifications.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => markNotificationRead(item.id)}
-                        className={cn(
-                          "flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-card/80",
-                          !item.read && "bg-primary/5"
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => markNotificationRead(item.id)}
                           className={cn(
-                            "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                            item.read ? "bg-border" : "bg-primary"
+                            "flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-secondary/70",
+                            !item.read && "bg-primary/5"
                           )}
-                        />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="text-xs font-semibold text-foreground">
-                            {item.title}
-                          </p>
-                          <p className="line-clamp-2 text-xs text-muted-foreground">
-                            {item.message}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                              item.read ? "bg-border" : "bg-primary"
+                            )}
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-xs font-semibold text-foreground">
+                              {item.title}
+                            </p>
+                            <p className="line-clamp-2 text-xs text-muted-foreground">
+                              {item.message}
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
               ) : null}
@@ -289,9 +304,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 aria-label="Open player menu"
                 aria-expanded={avatarOpen}
                 aria-haspopup="menu"
-                className="inline-flex h-10 items-center gap-2 rounded-btn border border-border bg-elevated px-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40"
+                className="inline-flex h-10 items-center gap-2 rounded-btn border border-border bg-secondary px-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 sm:px-2.5"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 font-display text-xs font-bold text-primary">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 font-display text-xs font-bold text-primary">
                   {initials}
                 </span>
                 <span className="hidden max-w-[96px] truncate xl:inline">
@@ -303,7 +318,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div
                   role="menu"
                   aria-label="Account menu"
-                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-border bg-elevated shadow-2xl shadow-black/60"
+                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-border bg-card shadow-xl shadow-slate-900/10"
                 >
                   <div className="border-b border-border px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2">
@@ -321,20 +336,40 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   </div>
 
                   <div className="p-1.5">
+                    {user.isAdmin ? (
+                      <Link
+                        href="/admin"
+                        role="menuitem"
+                        onClick={() => setAvatarOpen(false)}
+                        className="flex items-center gap-2.5 rounded-btn bg-emerald-50 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-emerald-100/80"
+                      >
+                        <Settings className="h-4 w-4 text-primary" aria-hidden="true" />
+                        Admin Panel
+                      </Link>
+                    ) : null}
                     <Link
                       href="/wallet"
                       role="menuitem"
                       onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
                     >
                       <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
                       Wallet
                     </Link>
                     <Link
+                      href="/referral"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
+                    >
+                      <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Refer &amp; Earn
+                    </Link>
+                    <Link
                       href="/vip"
                       role="menuitem"
                       onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
                     >
                       <Crown className="h-4 w-4 text-gold" aria-hidden="true" />
                       VIP Club
@@ -343,10 +378,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                       href="/responsible-gaming"
                       role="menuitem"
                       onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
                     >
                       <ShieldCheck
-                        className="h-4 w-4 text-teal-400"
+                        className="h-4 w-4 text-teal-600"
                         aria-hidden="true"
                       />
                       Responsible Gaming
@@ -355,7 +390,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                       href="/support"
                       role="menuitem"
                       onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-card"
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm text-foreground transition-colors hover:bg-secondary"
                     >
                       <Headphones
                         className="h-4 w-4 text-muted-foreground"
