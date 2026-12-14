@@ -104,12 +104,12 @@ export default function ReferralPage() {
           <Link href="/auth/login">
             <Button variant="primary" size="md">
               <LogIn className="h-4 w-4" aria-hidden="true" />
-              Log In
+              লগইন করুন
             </Button>
           </Link>
           <Link href="/auth/register">
             <Button variant="outline" size="md">
-              Sign Up
+              সাইন আপ
             </Button>
           </Link>
         </div>
@@ -127,7 +127,7 @@ export default function ReferralPage() {
       <div className="space-y-1.5">
         <Badge variant="cyan" className="uppercase tracking-wider">
           <Share2 className="h-3 w-3" aria-hidden="true" />
-          Refer &amp; Earn • BN911
+          রেফার ও আয় • BN911
         </Badge>
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           বন্ধুদের রেফার করুন — BDT বোনাস পান
@@ -144,7 +144,7 @@ export default function ReferralPage() {
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Total Invited
+                মোট আমন্ত্রিত
               </p>
               {loading ? (
                 <Skeleton className="mt-2 h-8 w-16" />
@@ -164,7 +164,7 @@ export default function ReferralPage() {
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Active Friends
+                সক্রিয় বন্ধু
               </p>
               {loading ? (
                 <Skeleton className="mt-2 h-8 w-16" />
@@ -184,7 +184,7 @@ export default function ReferralPage() {
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Bonus Earned (BDT)
+                অর্জিত বোনাস (BDT)
               </p>
               {loading ? (
                 <Skeleton className="mt-2 h-8 w-28" />
@@ -218,7 +218,7 @@ export default function ReferralPage() {
                 <div className="flex items-center justify-between gap-2 rounded-btn border border-border bg-secondary/70 px-3.5 py-2.5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Referral Code
+                      রেফারেল কোড
                     </p>
                     <p className="font-numeric text-lg font-extrabold tracking-widest text-primary">
                       {summary.referralCode}
@@ -232,12 +232,12 @@ export default function ReferralPage() {
                     {copiedKey === "code" ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-success" />
-                        Copied
+                        কপিড
                       </>
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" />
-                        Copy Code
+                        কোড কপি
                       </>
                     )}
                   </Button>
@@ -246,7 +246,7 @@ export default function ReferralPage() {
                 <div className="flex items-center justify-between gap-2 rounded-btn border border-border bg-secondary/70 px-3.5 py-2.5">
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Invite Link
+                      ইনভাইট লিংক
                     </p>
                     <p className="truncate text-xs font-medium text-foreground">
                       {summary.referralLink}

@@ -17,10 +17,13 @@ import { useAppStore } from "@/store/useAppStore";
 
 export type GameCardVariant = "default" | "compact";
 
-const VOLATILITY_STYLE: Record<Volatility, { text: string; dot: string }> = {
-  Low: { text: "text-success", dot: "bg-success" },
-  Medium: { text: "text-primary", dot: "bg-primary" },
-  High: { text: "text-gold", dot: "bg-gold" },
+const VOLATILITY_STYLE: Record<
+  Volatility,
+  { text: string; dot: string; labelBn: string }
+> = {
+  Low: { text: "text-success", dot: "bg-success", labelBn: "সহজ" },
+  Medium: { text: "text-primary", dot: "bg-primary", labelBn: "মাঝারি" },
+  High: { text: "text-gold", dot: "bg-gold", labelBn: "উচ্চ" },
 };
 
 function GameStatusPill({ badge }: { badge: GameBadge }) {
@@ -97,7 +100,7 @@ export function GameCard({
     const nextState = !isFavorite;
     toggleFavorite(game.slug);
     toast({
-      title: nextState ? "Added to Favorites" : "Removed from Favorites",
+      title: nextState ? "পছন্দের তালিকায় যুক্ত হয়েছে" : "পছন্দের তালিকা থেকে সরানো হয়েছে",
       description: game.title,
       variant: nextState ? "info" : "default",
       durationMs: 2200,
@@ -114,7 +117,7 @@ export function GameCard({
       <Link
         href={`/game/${game.slug}`}
         onClick={() => addRecentlyPlayed(game.slug)}
-        aria-label={`Play ${game.title} by ${game.provider}`}
+        aria-label={`${game.title} খেলুন`}
         className="flex flex-1 flex-col focus-visible:outline-none"
       >
         {/* Thumbnail stage */}
@@ -122,7 +125,7 @@ export function GameCard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={resolvedSrc}
-            alt={`${game.title} by ${game.provider}`}
+            alt={`${game.title} — ${game.provider}`}
             loading="lazy"
             decoding="async"
             onError={() => {
@@ -156,7 +159,7 @@ export function GameCard({
             ) : (
               <span className="inline-flex scale-95 items-center gap-1.5 rounded-btn bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/35 transition-transform duration-200 group-hover:scale-100 group-focus-within:scale-100">
                 <Play className="h-3.5 w-3.5 fill-current" />
-                Play Now
+                এখনই খেলুন
               </span>
             )}
           </div>
@@ -190,13 +193,12 @@ export function GameCard({
                   "inline-flex items-center gap-1 font-medium",
                   volatilityMeta.text
                 )}
-                title={`${game.volatility} volatility`}
               >
                 <span
                   aria-hidden="true"
                   className={cn("h-1.5 w-1.5 rounded-full", volatilityMeta.dot)}
                 />
-                {game.volatility}
+                {volatilityMeta.labelBn}
               </span>
 
               <span className="font-numeric shrink-0 text-muted-foreground">

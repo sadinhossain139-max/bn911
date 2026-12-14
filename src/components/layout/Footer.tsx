@@ -15,41 +15,41 @@ export function Footer() {
               BN<span className="text-primary">911</span>
             </span>
             <Badge variant="danger" className="font-numeric font-bold">
-              18+
+              ১৮+
             </Badge>
             <Badge variant="muted" className="gap-1">
               <ShieldCheck className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
-              Responsible Gaming
+              দায়িত্বশীল গেমিং
             </Badge>
           </div>
 
           <nav
-            aria-label="Footer compliance links"
+            aria-label="ফুটার লিংক"
             className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground"
           >
             <Link
               href="/responsible-gaming"
               className="transition-colors hover:text-foreground"
             >
-              Responsible Gaming
+              দায়িত্বশীল গেমিং
             </Link>
             <Link
               href="/support"
               className="transition-colors hover:text-foreground"
             >
-              Support Center
+              সাপোর্ট সেন্টার
             </Link>
             <Link
               href="/support#terms"
               className="transition-colors hover:text-foreground"
             >
-              Terms of Service
+              শর্তাবলী
             </Link>
             <Link
               href="/support#privacy"
               className="transition-colors hover:text-foreground"
             >
-              Privacy Policy
+              গোপনীয়তা নীতি
             </Link>
           </nav>
         </div>
@@ -58,9 +58,7 @@ export function Footer() {
           <p>{COMPLIANCE_COPY.ageRestrictionNotice}</p>
           <p>{COMPLIANCE_COPY.licensePlaceholder}</p>
           <p className="text-muted-foreground/80">
-            Seamless BDT Wallet: All balances and wagers operate strictly in
-            Bangladeshi Taka (৳) and synchronize against authoritative server
-            records.
+            সিমলেস BDT ওয়ালেট: সকল ব্যালেন্স ও বাজি শুধুমাত্র বাংলাদেশি টাকায় (৳) পরিচালিত হয় এবং সরাসরি সার্ভার রেকর্ডের সাথে সিঙ্ক থাকে।
           </p>
         </div>
       </div>

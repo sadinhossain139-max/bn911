@@ -42,43 +42,43 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    title: "Games",
+    title: "গেমস",
     items: [
-      { label: "Home", href: "/", icon: Home },
-      { label: "Casino", href: "/?category=casino", icon: Spade, category: "casino" },
-      { label: "Slots", href: "/?category=slots", icon: Dices, category: "slots" },
+      { label: "হোম", href: "/", icon: Home },
+      { label: "ক্যাসিনো", href: "/?category=casino", icon: Spade, category: "casino" },
+      { label: "স্লটস", href: "/?category=slots", icon: Dices, category: "slots" },
       {
-        label: "Live Casino",
+        label: "লাইভ ক্যাসিনো",
         href: "/?category=live-casino",
         icon: Tv,
         category: "live-casino",
       },
-      { label: "Crash / Aviator", href: "/crash", icon: Flame },
-      { label: "Sports", href: "/?category=sports", icon: Trophy, category: "sports" },
+      { label: "ক্র্যাশ / Aviator", href: "/crash", icon: Flame },
+      { label: "স্পোর্টস", href: "/?category=sports", icon: Trophy, category: "sports" },
     ],
   },
   {
-    title: "Rewards & Wallet",
+    title: "রিওয়ার্ড ও ওয়ালেট",
     items: [
-      { label: "Wallet", href: "/wallet", icon: Wallet },
-      { label: "Promotions", href: "/promotions", icon: Gift },
-      { label: "Referral", href: "/referral", icon: Users },
-      { label: "VIP Club", href: "/vip", icon: Crown, accent: "gold" },
+      { label: "ওয়ালেট", href: "/wallet", icon: Wallet },
+      { label: "প্রমোশন", href: "/promotions", icon: Gift },
+      { label: "রেফারেল", href: "/referral", icon: Users },
+      { label: "ভিআইপি ক্লাব", href: "/vip", icon: Crown, accent: "gold" },
     ],
   },
   {
-    title: "Safety & Account",
+    title: "নিরাপত্তা ও অ্যাকাউন্ট",
     items: [
-      { label: "Profile", href: "/profile", icon: User },
+      { label: "প্রোফাইল", href: "/profile", icon: User },
       {
-        label: "Responsible Gaming",
+        label: "দায়িত্বশীল গেমিং",
         href: "/responsible-gaming",
         icon: ShieldCheck,
         accent: "calm",
       },
-      { label: "Support", href: "/support", icon: Headphones },
+      { label: "সাপোর্ট", href: "/support", icon: Headphones },
       {
-        label: "Admin Panel",
+        label: "অ্যাডমিন প্যানেল",
         href: "/admin",
         icon: Settings,
         accent: "admin",

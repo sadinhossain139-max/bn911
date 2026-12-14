@@ -1009,28 +1009,28 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 
 export const COMPLIANCE_COPY = {
   ageRestrictionNotice:
-    "18+ Only. Underage gambling is strictly prohibited. Age and identity verification (KYC) are required prior to full withdrawals.",
+    "শুধুমাত্র ১৮+ বয়সীদের জন্য। অপ্রাপ্তবয়স্কদের গেমিং সম্পূর্ণ নিষিদ্ধ। বড় অ্যামাউন্ট উত্তোলনের আগে বয়স ও পরিচয় যাচাই (KYC) প্রয়োজন হতে পারে।",
   licensePlaceholder:
-    "BN911 Presentation Layer Demo — Operated under placeholder gaming license #BN-911-DEMO-2026. No real-money wagering occurs in this frontend preview.",
+    "BN911 বাংলাদেশ অনলাইন গেমিং পোর্টাল — স্বচ্ছ ও নিরাপদ BDT সিমলেস ওয়ালেট সিস্টেম।",
   crashMultiplayerDisclaimer:
-    "Crash multipliers are synchronized across players via authoritative server rounds and verified callbacks. Client visuals are a presentation-layer mirror and cannot predict or influence future crash points.",
+    "ক্র্যাশ মাল্টিপ্লায়ার সকল প্লেয়ারের জন্য সার্ভার থেকে সিঙ্ক করা হয়। ক্লায়েন্ট স্ক্রিন শুধুমাত্র লাইভ ফলাফল প্রদর্শন করে এবং ভবিষ্যতের ক্র্যাশ পয়েন্ট প্রভাবিত করতে পারে না।",
   responsibleGamingNotice:
-    "Gambling is a form of entertainment, not a way to earn income. Only wager what you can afford to lose, and use deposit limits, cooling-off periods, or self-exclusion whenever needed.",
+    "গেমিং শুধুমাত্র বিনোদনের মাধ্যম, আয়ের উৎস নয়। শুধুমাত্র সেই অর্থ দিয়েই খেলুন যা হারানোর সামর্থ্য আপনার আছে এবং প্রয়োজনে ডিপোজিট লিমিট বা বিরতি ব্যবহার করুন।",
   helpResources: [
     {
-      name: "Gambling Therapy (International 24/7 Support)",
+      name: "Gambling Therapy (২৪/৭ আন্তর্জাতিক সহায়তা)",
       url: "https://www.gamblingtherapy.org",
-      description: "Free, confidential online advice and support in multiple languages.",
+      description: "বিনামূল্যে ও গোপনীয়তার সাথে অনলাইন পরামর্শ ও সহায়তা।",
     },
     {
       name: "BeGambleAware",
       url: "https://www.begambleaware.org",
-      description: "Independent tools, self-assessment checks, and budgeting guidance.",
+      description: "স্বাধীন টুল, আত্ম-মূল্যায়ন এবং বাজেট নির্দেশিকা।",
     },
     {
       name: "Gamblers Anonymous",
       url: "https://www.gamblersanonymous.org",
-      description: "Peer-led support meetings and recovery resources.",
+      description: "সহায়তা গ্রুপ ও রিকভারি রিসোর্স।",
     },
   ],
 } as const;

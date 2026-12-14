@@ -22,12 +22,12 @@ interface CategoryTabOption {
 }
 
 const CATEGORY_OPTIONS: CategoryTabOption[] = [
-  { value: "all", label: "All Games", icon: LayoutGrid },
-  { value: "casino", label: "Casino", icon: Spade },
-  { value: "slots", label: "Slots", icon: Dices },
-  { value: "live-casino", label: "Live Casino", icon: Tv },
-  { value: "crash", label: "Crash / Aviator", icon: Flame },
-  { value: "sports", label: "Sports", icon: Trophy },
+  { value: "all", label: "সব গেম", icon: LayoutGrid },
+  { value: "casino", label: "ক্যাসিনো", icon: Spade },
+  { value: "slots", label: "স্লটস", icon: Dices },
+  { value: "live-casino", label: "লাইভ ক্যাসিনো", icon: Tv },
+  { value: "crash", label: "ক্র্যাশ / Aviator", icon: Flame },
+  { value: "sports", label: "স্পোর্টস", icon: Trophy },
 ];
 
 export interface CategoryTabsProps {
@@ -48,7 +48,7 @@ export function CategoryTabs({
   return (
     <div
       role="tablist"
-      aria-label="Game categories"
+      aria-label="গেম ক্যাটাগরি"
       className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"
     >
       {CATEGORY_OPTIONS.map((option) => {
@@ -91,7 +91,7 @@ export function CategoryTabs({
           className={cn("h-4 w-4 shrink-0", favoritesOnly && "fill-current")}
           aria-hidden="true"
         />
-        <span>Favorites</span>
+        <span>পছন্দ</span>
         <span
           className={cn(
             "font-numeric rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",

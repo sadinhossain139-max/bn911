@@ -219,7 +219,7 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
               onClick={onClose}
               disabled={submitting}
             >
-              Cancel
+              বাতিল
             </Button>
             <Button
               type="submit"
@@ -248,22 +248,21 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
           </div>
           <div className="space-y-1">
             <p className="font-display text-base font-semibold text-foreground">
-              Deposits Paused During Self-Exclusion
+              সেল্ফ-এক্সক্লুশন চলাকালীন ডিপোজিট বন্ধ রয়েছে
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Your account currently has an active self-exclusion period.
-              Deposits cannot be submitted while this safeguard is enabled.
+              আপনার অ্যাকাউন্টে বর্তমানে সেল্ফ-এক্সক্লুশন চালু আছে। এই সুরক্ষা চালু থাকা অবস্থায় ডিপোজিট করা যাবে না।
             </p>
           </div>
           <div className="flex justify-center gap-2 pt-1">
             <Link href="/responsible-gaming" onClick={onClose}>
               <Button variant="secondary" size="sm">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Responsible Gaming
+                দায়িত্বশীল গেমিং
               </Button>
             </Link>
             <Button variant="outline" size="sm" onClick={onClose}>
-              Close
+              বন্ধ করুন
             </Button>
           </div>
         </div>
@@ -367,12 +366,12 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
                   {copiedId === activeChannel.id ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-success" />
-                      Copied
+                      কপিড
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      Copy Number
+                      নম্বর কপি
                     </>
                   )}
                 </Button>

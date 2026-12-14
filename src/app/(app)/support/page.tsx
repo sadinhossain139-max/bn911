@@ -194,15 +194,13 @@ export default function SupportPage() {
         <div className="space-y-2">
           <Badge variant="cyan" className="uppercase tracking-wider">
             <Headphones className="h-3 w-3" aria-hidden="true" />
-            24/7 Player Assistance
+            ২৪/৭ প্লেয়ার সহায়তা
           </Badge>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            BN911 Support Center
+            BN911 সাপোর্ট সেন্টার
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Reach a human support specialist for account or BDT payment
-            questions, use our clearly labeled AI Assistant for quick
-            navigation, or manage your safety limits anytime.
+            অ্যাকাউন্ট বা BDT পেমেন্ট সংক্রান্ত যেকোনো প্রশ্নের জন্য হিউম্যান সাপোর্ট এজেন্টের সাথে কথা বলুন, দ্রুত নেভিগেশনের জন্য AI সহায়ক ব্যবহার করুন, অথবা যেকোনো সময় নিরাপত্তা লিমিট নিয়ন্ত্রণ করুন।
           </p>
         </div>
 
@@ -210,14 +208,14 @@ export default function SupportPage() {
           href="/responsible-gaming"
           className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-teal-500/50"
         >
-          <ShieldCheck className="h-4 w-4 text-teal-400" aria-hidden="true" />
-          Responsible Gaming Controls
+          <ShieldCheck className="h-4 w-4 text-teal-600" aria-hidden="true" />
+          দায়িত্বশীল গেমিং কন্ট্রোল
         </Link>
       </div>
 
       {/* Three Clear Support Entry Points */}
       <section
-        aria-label="Support channels"
+        aria-label="সাপোর্ট মাধ্যম"
         className="grid grid-cols-1 gap-5 lg:grid-cols-3"
       >
         {/* 1. Human Live Chat */}
@@ -227,18 +225,17 @@ export default function SupportPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-btn border border-primary/40 bg-primary/15 text-primary">
                 <MessageSquare className="h-5 w-5" aria-hidden="true" />
               </span>
-              <Badge variant="success">Human Support Agent</Badge>
+              <Badge variant="success">হিউম্যান সাপোর্ট এজেন্ট</Badge>
             </div>
-            <CardTitle className="text-lg">Human Live Chat &amp; Ticket</CardTitle>
+            <CardTitle className="text-lg">লাইভ চ্যাট ও সাপোর্ট টিকেট</CardTitle>
             <CardDescription>
-              Speak directly with a BN911 specialist for BDT deposits,
-              withdrawals, KYC reviews, or account assistance.
+              BDT ডিপোজিট, উত্তোলন, KYC যাচাই বা অ্যাকাউন্ট সহায়তার জন্য সরাসরি BN911 এজেন্টের সাথে যোগাযোগ করুন।
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <div className="inline-flex items-center gap-1.5 rounded-btn border border-border bg-elevated/60 px-3 py-1.5 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              Typical response window: 2–5 minutes
+              সাধারণ উত্তর সময়: ২–৫ মিনিট
             </div>
           </CardContent>
           <CardFooter className="border-t border-border/70 pt-4">
@@ -260,18 +257,16 @@ export default function SupportPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-btn border border-primary/40 bg-primary/15 text-primary">
                 <Bot className="h-5 w-5" aria-hidden="true" />
               </span>
-              <Badge variant="cyan">AI • Not a Human</Badge>
+              <Badge variant="cyan">AI • মানুষ নয়</Badge>
             </div>
-            <CardTitle className="text-lg">AI Assistant — Not a Human</CardTitle>
+            <CardTitle className="text-lg">AI সহায়ক — মানুষ নয়</CardTitle>
             <CardDescription>
-              Instant automated guidance for site navigation, game rules, RTP
-              explanations, and finding Responsible Gaming tools.
+              সাইট নেভিগেশন, গেমের নিয়ম, RTP ব্যাখ্যা এবং দায়িত্বশীল গেমিং টুল খুঁজে পেতে তাৎক্ষণিক স্বয়ংক্রিয় সহায়তা।
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Opt-in consent is requested before chatting. For private account
-              changes, use Human Live Chat.
+              চ্যাট শুরুর আগে সম্মতি নেওয়া হয়। ব্যক্তিগত অ্যাকাউন্ট পরিবর্তনের জন্য লাইভ চ্যাট ব্যবহার করুন।
             </p>
           </CardContent>
           <CardFooter className="border-t border-border/70 pt-4">
@@ -281,7 +276,7 @@ export default function SupportPage() {
               onClick={() => setAiWidgetOpen(true)}
               className="w-full"
             >
-              Open AI Assistant
+              AI সহায়ক খুলুন
             </Button>
           </CardFooter>
         </Card>
@@ -293,26 +288,24 @@ export default function SupportPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-elevated text-primary">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </span>
-              <Badge variant="muted">Self-Service Safety</Badge>
+              <Badge variant="muted">সেল্ফ-সার্ভিস সুরক্ষা</Badge>
             </div>
             <CardTitle className="text-lg">
-              Responsible Gaming &amp; Account Safety
+              দায়িত্বশীল গেমিং ও অ্যাকাউন্ট নিরাপত্তা
             </CardTitle>
             <CardDescription>
-              Set daily BDT deposit, loss, or wager limits, schedule reality
-              checks, or activate cooling-off and self-exclusion immediately.
+              দৈনিক BDT ডিপোজিট, লস বা ওয়েজার লিমিট সেট করুন, রিমাইন্ডার চালু করুন অথবা কুলিং-অফ ও সেল্ফ-এক্সক্লুশন ব্যবহার করুন।
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <p className="text-xs leading-relaxed text-muted-foreground">
-              All controls live in a dedicated calm workspace separated from
-              betting surfaces.
+              সকল নিরাপত্তা কন্ট্রোল একটি শান্ত ও আলাদা পেজে রয়েছে।
             </p>
           </CardContent>
           <CardFooter className="border-t border-border/70 pt-4">
             <Link href="/responsible-gaming" className="w-full">
               <Button variant="secondary" size="md" className="w-full">
-                Open Safety Controls
+                নিরাপত্তা কন্ট্রোল খুলুন
               </Button>
             </Link>
           </CardFooter>
@@ -320,10 +313,10 @@ export default function SupportPage() {
       </section>
 
       {/* Searchable FAQ Accordion */}
-      <section aria-label="Frequently asked questions" className="space-y-4">
+      <section aria-label="সাধারণ প্রশ্নোত্তর" className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <h2 className="font-display text-xl font-bold text-foreground">
-            Frequently Asked Questions
+            সাধারণ প্রশ্নোত্তর (FAQ)
           </h2>
           <div className="relative w-full sm:w-72">
             <Search
@@ -334,8 +327,8 @@ export default function SupportPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search FAQs..."
-              aria-label="Search frequently asked questions"
+              placeholder="প্রশ্ন খুঁজুন..."
+              aria-label="প্রশ্ন খুঁজুন"
               className="pl-9 pr-8"
             />
             {searchQuery ? (

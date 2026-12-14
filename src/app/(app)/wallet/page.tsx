@@ -52,60 +52,60 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 const TYPE_OPTIONS: Array<{ value: TransactionType | "all"; label: string }> = [
-  { value: "all", label: "All Types" },
-  { value: "deposit", label: "Deposit" },
-  { value: "withdraw", label: "Withdraw" },
-  { value: "bet", label: "Bet" },
-  { value: "win", label: "Win" },
-  { value: "bonus", label: "Bonus" },
+  { value: "all", label: "সব ধরন" },
+  { value: "deposit", label: "ডিপোজিট" },
+  { value: "withdraw", label: "উত্তোলন" },
+  { value: "bet", label: "বেট" },
+  { value: "win", label: "জয়" },
+  { value: "bonus", label: "বোনাস" },
 ];
 
 const STATUS_OPTIONS: Array<{
   value: TransactionStatus | "all";
   label: string;
 }> = [
-  { value: "all", label: "All Statuses" },
-  { value: "completed", label: "Completed" },
-  { value: "pending", label: "Pending" },
-  { value: "processing", label: "Processing" },
-  { value: "failed", label: "Failed" },
+  { value: "all", label: "সব স্ট্যাটাস" },
+  { value: "completed", label: "সম্পন্ন" },
+  { value: "pending", label: "অপেক্ষমাণ" },
+  { value: "processing", label: "প্রসেসিং" },
+  { value: "failed", label: "ব্যর্থ" },
 ];
 
 function TypeCell({ type }: { type: TransactionType }) {
   switch (type) {
     case "deposit":
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium capitalize text-success">
+        <span className="inline-flex items-center gap-1.5 font-medium text-success">
           <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          {type}
+          ডিপোজিট
         </span>
       );
     case "withdraw":
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium capitalize text-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          {type}
+          উত্তোলন
         </span>
       );
     case "win":
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium capitalize text-primary">
+        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          {type}
+          জয়
         </span>
       );
     case "bonus":
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium capitalize text-gold">
+        <span className="inline-flex items-center gap-1.5 font-medium text-gold">
           <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-          {type}
+          বোনাস
         </span>
       );
     case "bet":
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium capitalize text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
           <Dices className="h-3.5 w-3.5" aria-hidden="true" />
-          {type}
+          বেট
         </span>
       );
   }
@@ -233,7 +233,7 @@ function WalletContent() {
     () => [
       {
         key: "createdAt",
-        header: "Date & Time",
+        header: "তারিখ ও সময়",
         cell: (tx) => (
           <span className="font-numeric text-xs text-muted-foreground">
             {formatDateTime(tx.createdAt)}
@@ -242,12 +242,12 @@ function WalletContent() {
       },
       {
         key: "type",
-        header: "Type",
+        header: "ধরন",
         cell: (tx) => <TypeCell type={tx.type} />,
       },
       {
         key: "method",
-        header: "Method / Note",
+        header: "মেথড / নোট",
         cell: (tx) => (
           <div className="flex items-center gap-2">
             {tx.method ? (
@@ -263,7 +263,7 @@ function WalletContent() {
       },
       {
         key: "reference",
-        header: "Reference",
+        header: "রেফারেন্স",
         cell: (tx) => (
           <code className="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-foreground/85">
             {tx.reference}
@@ -272,7 +272,7 @@ function WalletContent() {
       },
       {
         key: "amountBDT",
-        header: "Amount (BDT)",
+        header: "পরিমাণ (BDT)",
         headerClassName: "text-right",
         className: "text-right",
         cell: (tx) => {
@@ -293,7 +293,7 @@ function WalletContent() {
       },
       {
         key: "status",
-        header: "Status",
+        header: "স্ট্যাটাস",
         headerClassName: "text-right",
         className: "text-right",
         cell: (tx) => <StatusBadge status={tx.status} />,
@@ -311,29 +311,29 @@ function WalletContent() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Wallet &amp; Transactions
+            ওয়ালেট ও লেনদেন
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Badge variant="cyan" className="gap-1">
               <Wallet className="h-3 w-3" aria-hidden="true" />
-              Server-Synced Seamless Wallet (BDT)
+              সার্ভার-সিঙ্ক সিমলেস ওয়ালেট (BDT)
             </Badge>
             <span className="font-numeric inline-flex items-center gap-1">
               <Clock className="h-3 w-3" aria-hidden="true" />
-              Synced {formatDateTime(balance.lastSyncedAt)}
+              সিঙ্কড {formatDateTime(balance.lastSyncedAt)}
             </span>
             <button
               type="button"
               onClick={() => void handleManualRefresh()}
               disabled={refreshing}
-              aria-label="Refresh balance and ledger"
+              aria-label="ব্যালেন্স রিফ্রেশ করুন"
               className="inline-flex items-center gap-1 rounded-btn px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-elevated"
             >
               <RefreshCw
                 className={cn("h-3 w-3", refreshing && "animate-spin")}
                 aria-hidden="true"
               />
-              Refresh
+              রিফ্রেশ
             </button>
           </div>
         </div>
@@ -345,7 +345,7 @@ function WalletContent() {
             onClick={() => setDepositModalOpen(true)}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Deposit
+            ডিপোজিট
           </Button>
           <Button
             variant="secondary"
@@ -353,7 +353,7 @@ function WalletContent() {
             onClick={() => setWithdrawOpen(true)}
           >
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            Withdraw
+            উত্তোলন
           </Button>
         </div>
       </div>
@@ -370,13 +370,12 @@ function WalletContent() {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-foreground">
-                    Complete Identity Verification (KYC)
+                    পরিচয় যাচাই (KYC) সম্পন্ন করুন
                   </p>
                   <StatusBadge status="unverified" />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Verify your NID or passport to unlock higher daily BDT
-                  withdrawal limits and faster payout settlements.
+                  বড় অ্যামাউন্ট ও দ্রুত BDT উত্তোলনের জন্য আপনার NID বা পাসপোর্ট যাচাই করুন।
                 </p>
               </div>
             </div>
@@ -386,7 +385,7 @@ function WalletContent() {
               onClick={handleStartKyc}
               className="shrink-0"
             >
-              Start Verification
+              ভেরিফিকেশন শুরু করুন
             </Button>
           </div>
         ) : user.kycStatus === "pending" ? (
@@ -394,16 +393,15 @@ function WalletContent() {
             <div className="flex items-center gap-2.5">
               <StatusBadge status="pending" />
               <span className="text-foreground">
-                Your identity documents are under review. Standard KYC approval
-                completes within{" "}
-                <strong className="font-semibold">24–48 hours</strong>.
+                আপনার পরিচয়পত্র যাচাইয়ের অধীনে রয়েছে। সাধারণত{" "}
+                <strong className="font-semibold">২৪–৪৮ ঘণ্টার</strong> মধ্যে অনুমোদন সম্পন্ন হয়।
               </span>
             </div>
             <Link
               href="/support"
               className="font-medium text-gold hover:underline"
             >
-              Contact Support
+              সাপোর্টে যোগাযোগ করুন
             </Link>
           </div>
         ) : (
@@ -414,7 +412,7 @@ function WalletContent() {
                 aria-hidden="true"
               />
               <span className="font-medium text-foreground">
-                Identity Verified — Full BDT withdrawal limits enabled.
+                পরিচয় ভেরিফাইড — সম্পূর্ণ BDT উত্তোলন সীমা চালু আছে।
               </span>
             </div>
             <StatusBadge status="verified" />
@@ -424,7 +422,7 @@ function WalletContent() {
 
       {/* 3-Column Balance Summary Cards */}
       <section
-        aria-label="Wallet balances"
+        aria-label="ওয়ালেট ব্যালেন্স"
         className="grid grid-cols-1 gap-4 md:grid-cols-3"
       >
         {/* Available Balance */}
@@ -432,13 +430,13 @@ function WalletContent() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Available Balance
+                উপলব্ধ ব্যালেন্স
               </span>
               <button
                 type="button"
                 onClick={toggleHideBalance}
                 aria-label={
-                  hideBalance ? "Show BDT balances" : "Hide BDT balances"
+                  hideBalance ? "ব্যালেন্স দেখুন" : "ব্যালেন্স লুকান"
                 }
                 aria-pressed={hideBalance}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-btn border border-border bg-elevated/80 text-muted-foreground transition-colors hover:text-foreground"
@@ -454,7 +452,7 @@ function WalletContent() {
               {mask(balance.availableBDT)}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Ready for games &amp; withdrawal
+              খেলা ও উত্তোলনের জন্য প্রস্তুত
             </p>
           </CardContent>
         </Card>
@@ -464,7 +462,7 @@ function WalletContent() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-gold">
-                Bonus Balance
+                বোনাস ব্যালেন্স
               </span>
               <Gift className="h-4 w-4 text-gold" aria-hidden="true" />
             </div>
@@ -472,12 +470,12 @@ function WalletContent() {
               {mask(balance.bonusBDT)}
             </p>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>Subject to promotion wagering</span>
+              <span>প্রমোশন ওয়েজারিং প্রযোজ্য</span>
               <Link
                 href="/promotions"
                 className="shrink-0 font-medium text-gold hover:underline"
               >
-                View promos
+                প্রমোশন দেখুন
               </Link>
             </div>
           </CardContent>
@@ -488,7 +486,7 @@ function WalletContent() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Locked / In-Play
+                লকড / ইন-প্লে
               </span>
               <Lock
                 className="h-4 w-4 text-muted-foreground"
@@ -499,18 +497,18 @@ function WalletContent() {
               {mask(balance.lockedBDT)}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Held during active game rounds via server callback
+              চলমান গেম রাউন্ড চলাকালীন হোল্ড করা ব্যালেন্স
             </p>
           </CardContent>
         </Card>
       </section>
 
       {/* Paginated Transaction History Ledger */}
-      <section aria-label="Transaction history" className="space-y-4">
+      <section aria-label="লেনদেন ইতিহাস" className="space-y-4">
         <div className="flex flex-col justify-between gap-3 rounded-card border border-border bg-card/80 p-3.5 sm:flex-row sm:items-center sm:p-4">
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="tx-type-filter" className="sr-only">
-              Filter by transaction type
+              ধরন অনুযায়ী ফিল্টার
             </label>
             <select
               id="tx-type-filter"
@@ -528,7 +526,7 @@ function WalletContent() {
             </select>
 
             <label htmlFor="tx-status-filter" className="sr-only">
-              Filter by transaction status
+              স্ট্যাটাস অনুযায়ী ফিল্টার
             </label>
             <select
               id="tx-status-filter"
@@ -553,15 +551,15 @@ function WalletContent() {
                 className="h-9 px-2.5 text-xs text-primary hover:text-primary"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset filters
+                ফিল্টার রিসেট
               </Button>
             ) : null}
           </div>
 
           <p className="font-numeric text-xs text-muted-foreground">
             {loadingTx
-              ? "Loading ledger..."
-              : `${totalTx} ${totalTx === 1 ? "transaction" : "transactions"}`}
+              ? "লেনদেন লোড হচ্ছে..."
+              : `মোট ${totalTx} টি লেনদেন`}
           </p>
         </div>
 
@@ -571,8 +569,8 @@ function WalletContent() {
           rowKey={(tx) => tx.id}
           loading={loadingTx}
           skeletonRows={8}
-          emptyTitle="No transactions match these filters"
-          emptyDescription="Adjust the transaction type or status filter, or make a deposit to see entries here."
+          emptyTitle="কোনো লেনদেন পাওয়া যায়নি"
+          emptyDescription="ফিল্টার পরিবর্তন করুন অথবা নতুন ডিপোজিট করলে এখানে দেখতে পাবেন।"
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}

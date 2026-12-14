@@ -259,7 +259,7 @@ function LobbyContent() {
 
           <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
             <span className="font-numeric text-xs font-medium text-muted-foreground">
-              {loading ? "Loading..." : `${totalGames} games`}
+              {loading ? "লোড হচ্ছে..." : `${totalGames} টি গেম`}
             </span>
             {activeFilterCount > 0 ? (
               <Button
@@ -269,7 +269,7 @@ function LobbyContent() {
                 className="h-7 px-2.5 text-xs text-primary hover:text-primary"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset ({activeFilterCount})
+                রিসেট ({activeFilterCount})
               </Button>
             ) : null}
           </div>
@@ -282,12 +282,12 @@ function LobbyContent() {
           <div className="flex items-center gap-2.5 text-sm text-foreground">
             <Flame className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
-              Prefer the shared multiplayer Crash Arena with live bet feed?
+              লাইভ বেট ফিডসহ মাল্টিপ্লেয়ার ক্র্যাশ এরিনা খেলতে চান?
             </span>
           </div>
           <Link href="/crash" className="shrink-0">
             <Button variant="primary" size="sm">
-              Open Crash Arena
+              ক্র্যাশ এরিনা খুলুন
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </Link>
@@ -295,7 +295,7 @@ function LobbyContent() {
       ) : null}
 
       {/* 5. Responsive Game Grid (high above the fold!) */}
-      <section aria-label="Game catalog">
+      <section aria-label="গেম ক্যাটালগ">
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 10 }).map((_, idx) => (
@@ -305,7 +305,7 @@ function LobbyContent() {
         ) : loadError ? (
           <div className="flex flex-col items-center justify-center rounded-card border border-border bg-card px-6 py-12 text-center shadow-sm">
             <p className="font-display text-base font-bold text-foreground">
-              Connecting to BN911 Game Server...
+              BN911 গেম সার্ভারে সংযোগ করা হচ্ছে...
             </p>
             <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
               {loadError}
@@ -317,19 +317,19 @@ function LobbyContent() {
               className="mt-4"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Retry
+              আবার চেষ্টা করুন
             </Button>
           </div>
         ) : games.length === 0 ? (
           <EmptyState
             icon={SearchX}
-            title="No matching games found"
+            title="কোনো গেম পাওয়া যায়নি"
             description={
               favoritesOnly
-                ? "You haven't saved any favorite games matching these filters yet. Tap the heart icon on any game card to pin it here."
-                : "Try adjusting your search query, provider chip, or category filter."
+                ? "এই ফিল্টারে কোনো পছন্দের গেম নেই। যেকোনো গেম কার্ডের হার্ট আইকনে ট্যাপ করে এখানে সংরক্ষণ করুন।"
+                : "সার্চ শব্দ, প্রোভাইডার বা ক্যাটাগরি পরিবর্তন করে আবার চেষ্টা করুন।"
             }
-            actionLabel="Clear all filters"
+            actionLabel="সব ফিল্টার মুছুন"
             onAction={handleResetFilters}
           />
         ) : (
@@ -377,8 +377,8 @@ function LobbyContent() {
                   onClick={() => setPage((prev) => prev + 1)}
                 >
                   {loadingMore
-                    ? "Loading more games..."
-                    : `Load More Games (${games.length} of ${totalGames})`}
+                    ? "আরো গেম লোড হচ্ছে..."
+                    : `আরো গেম দেখুন (${games.length} / ${totalGames})`}
                 </Button>
               </div>
             ) : null}
@@ -388,17 +388,16 @@ function LobbyContent() {
 
       {/* 6. Recently Played Rail (only when player has history) */}
       {recentGames.length > 0 ? (
-        <section aria-label="Recently played games" className="space-y-3">
+        <section aria-label="সম্প্রতি খেলা গেম" className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
               <h2 className="font-display text-base font-semibold text-foreground">
-                Recently Played
+                সম্প্রতি খেলেছেন
               </h2>
             </div>
             <span className="font-numeric text-xs text-muted-foreground">
-              {recentGames.length}{" "}
-              {recentGames.length === 1 ? "title" : "titles"}
+              {recentGames.length} টি গেম
             </span>
           </div>
 

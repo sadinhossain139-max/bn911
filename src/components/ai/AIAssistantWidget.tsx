@@ -29,7 +29,7 @@ const INITIAL_ASSISTANT_MESSAGE: AIMessage = {
   id: "ai-welcome",
   role: "assistant",
   content:
-    "Hello! I am the BN911 AI Assistant. Choose a quick topic below or ask about navigation, game rules, RTP, or setting BDT limits.",
+    "স্বাগতম! আমি BN911 AI সহায়ক। নিচের যেকোনো বিষয় বেছে নিন অথবা নেভিগেশন, গেমের নিয়ম, RTP বা BDT লিমিট সম্পর্কে জিজ্ঞেস করুন।",
   createdAt: new Date(0).toISOString(),
 };
 
@@ -162,7 +162,7 @@ export function AIAssistantWidget() {
                 </span>
                 <div className="flex items-center gap-2">
                   <h2 className="font-display text-sm font-bold text-foreground">
-                    AI Assistant
+                    AI সহায়ক
                   </h2>
                   <Badge variant="cyan" className="px-1.5 py-0 text-[10px]">
                     AI
@@ -173,7 +173,7 @@ export function AIAssistantWidget() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close AI Assistant"
+                aria-label="AI সহায়ক বন্ধ করুন"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-btn text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -188,10 +188,10 @@ export function AIAssistantWidget() {
                 className="inline-flex items-center justify-center gap-1.5 rounded-btn border border-border bg-elevated/80 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-teal-500/50"
               >
                 <ShieldCheck
-                  className="h-3.5 w-3.5 text-teal-400"
+                  className="h-3.5 w-3.5 text-teal-600"
                   aria-hidden="true"
                 />
-                Set a limit
+                লিমিট সেট করুন
               </button>
 
               <Link
@@ -205,7 +205,7 @@ export function AIAssistantWidget() {
                   className="h-3.5 w-3.5 text-muted-foreground"
                   aria-hidden="true"
                 />
-                Talk to a human
+                মানুষের সাথে কথা বলুন
               </Link>
             </div>
 
@@ -217,12 +217,10 @@ export function AIAssistantWidget() {
                     <Bot className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <p className="text-sm font-medium leading-relaxed text-foreground">
-                    This is an AI assistant, not a human. It can help with
-                    navigation, rules, and setting limits.
+                    এটি একটি AI সহায়ক, কোনো মানুষ নয়। এটি নেভিগেশন, গেমের নিয়ম এবং লিমিট সেট করতে সাহায্য করতে পারে।
                   </p>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    It does not access private payment details or replace human
-                    support agents.
+                    এটি আপনার ব্যক্তিগত পেমেন্ট তথ্যে প্রবেশ করে না এবং হিউম্যান সাপোর্ট এজেন্টের বিকল্প নয়।
                   </p>
                 </div>
 
@@ -233,7 +231,7 @@ export function AIAssistantWidget() {
                     onClick={() => setHasConsented(true)}
                     className="w-full"
                   >
-                    I understand — Start AI Chat
+                    বুঝেছি — AI চ্যাট শুরু করুন
                   </Button>
                   <Link
                     href="/support"
@@ -241,7 +239,7 @@ export function AIAssistantWidget() {
                     className="block"
                   >
                     <Button variant="outline" size="sm" className="w-full">
-                      Go to Human Support
+                      হিউম্যান সাপোর্টে যান
                     </Button>
                   </Link>
                 </div>
@@ -282,7 +280,7 @@ export function AIAssistantWidget() {
                             className={cn(
                               "mt-2.5 inline-flex items-center gap-1 rounded-btn border px-2.5 py-1.5 text-[11px] font-semibold transition-colors",
                               msg.isSafetyRoute
-                                ? "border-teal-500/40 bg-card text-teal-300 hover:bg-card/80"
+                                ? "border-teal-600/40 bg-card text-teal-700 hover:bg-card/80"
                                 : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
                             )}
                           >
@@ -301,7 +299,7 @@ export function AIAssistantWidget() {
                     <div className="flex items-start">
                       <div className="inline-flex items-center gap-1.5 rounded-card border border-border bg-elevated/80 px-3.5 py-2.5 text-xs text-muted-foreground">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                        <span>AI Assistant is replying...</span>
+                        <span>AI সহায়ক উত্তর লিখছে...</span>
                       </div>
                     </div>
                   ) : null}
@@ -331,8 +329,8 @@ export function AIAssistantWidget() {
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask about rules, RTP, or limits..."
-                    aria-label="Message BN911 AI Assistant"
+                    placeholder="নিয়ম, গেম বা লিমিট সম্পর্কে জিজ্ঞেস করুন..."
+                    aria-label="BN911 AI সহায়ককে মেসেজ করুন"
                     disabled={typing}
                     className="h-9 text-xs"
                   />
@@ -341,7 +339,7 @@ export function AIAssistantWidget() {
                     variant="primary"
                     size="icon"
                     disabled={typing || !input.trim()}
-                    aria-label="Send message"
+                    aria-label="মেসেজ পাঠান"
                     className="h-9 w-9 shrink-0"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -352,15 +350,15 @@ export function AIAssistantWidget() {
 
             {/* Always-Visible Footer Disclaimer */}
             <div className="border-t border-border bg-canvas/90 px-3.5 py-2 text-center text-[11px] text-muted-foreground">
-              AI can make mistakes. For account issues, contact{" "}
+              AI ভুল করতে পারে। অ্যাকাউন্ট সংক্রান্ত সমস্যার জন্য{" "}
               <Link
                 href="/support"
                 onClick={() => setOpen(false)}
                 className="font-medium text-primary hover:underline"
               >
-                support
-              </Link>
-              .
+                সাপোর্টে
+              </Link>{" "}
+              যোগাযোগ করুন।
             </div>
           </motion.div>
         ) : null}

@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import {
+  Noto_Sans_Bengali,
+  Plus_Jakarta_Sans,
+  Space_Grotesk,
+} from "next/font/google";
 
 import "./globals.css";
 
@@ -7,6 +11,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-plus-jakarta-sans",
+  display: "swap",
+});
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-noto-bengali",
   display: "swap",
 });
 
@@ -18,9 +29,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "BN911 — Bangladesh Online Gaming & Seamless BDT Wallet",
+  title: "BN911 — বাংলাদেশ অনলাইন গেমিং ও সিমলেস BDT ওয়ালেট",
   description:
-    "BN911 player-facing online gaming portal with instant bKash & Nagad BDT seamless wallet.",
+    "BN911 বাংলাদেশ অনলাইন গেমিং পোর্টাল — bKash ও Nagad-এর মাধ্যমে দ্রুত BDT ডিপোজিট ও উত্তোলন।",
 };
 
 export const viewport: Viewport = {
@@ -39,8 +50,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
+      lang="bn"
+      className={`${notoSansBengali.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased scrollbar-thin">

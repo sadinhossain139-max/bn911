@@ -77,7 +77,7 @@ function MobileTabsInner() {
           )}
         >
           <Home className="h-5 w-5" aria-hidden="true" />
-          <span>Home</span>
+          <span>হোম</span>
         </Link>
 
         {/* 2. Promo */}
@@ -92,7 +92,7 @@ function MobileTabsInner() {
           )}
         >
           <Gift className="h-5 w-5" aria-hidden="true" />
-          <span>Promo</span>
+          <span>প্রমোশন</span>
         </Link>
 
         {/* 3. Center Highlighted Deposit Button */}
@@ -100,13 +100,13 @@ function MobileTabsInner() {
           <button
             type="button"
             onClick={handleDepositTap}
-            aria-label="Deposit BDT"
+            aria-label="ডিপোজিট করুন"
             className="-mt-4 flex flex-col items-center justify-center gap-0.5 focus-visible:outline-none"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-card bg-gradient-to-br from-emerald-500 via-emerald-600 to-amber-500 text-white shadow-lg shadow-emerald-600/30 transition-transform active:scale-95">
               <Plus className="h-6 w-6 stroke-[2.6]" aria-hidden="true" />
             </span>
-            <span className="text-[11px] font-bold text-primary">Deposit</span>
+            <span className="text-[11px] font-bold text-primary">ডিপোজিট</span>
           </button>
         </div>
 
@@ -122,7 +122,7 @@ function MobileTabsInner() {
           )}
         >
           <Users className="h-5 w-5" aria-hidden="true" />
-          <span>Referral</span>
+          <span>রেফারেল</span>
         </Link>
 
         {/* 5. Profile (navigates directly to /profile) */}
@@ -137,7 +137,7 @@ function MobileTabsInner() {
           )}
         >
           <UserIcon className="h-5 w-5" aria-hidden="true" />
-          <span>Profile</span>
+          <span>প্রোফাইল</span>
         </Link>
       </div>
     </nav>
@@ -309,7 +309,7 @@ export function MobileTabBar({
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between rounded-btn border border-border bg-card px-3 py-2 text-xs">
-                      <span className="text-muted-foreground">BDT Balance</span>
+                      <span className="text-muted-foreground">BDT ব্যালেন্স</span>
                       <span className="font-numeric font-bold text-primary">
                         {formatBDT(balance.availableBDT)}
                       </span>
@@ -321,7 +321,7 @@ export function MobileTabBar({
                         className="flex items-center justify-center gap-1.5 rounded-btn bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-sm"
                       >
                         <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                        Open Admin Panel
+                        অ্যাডমিন প্যানেল খুলুন
                       </Link>
                     ) : null}
                   </div>
@@ -333,7 +333,7 @@ export function MobileTabBar({
                       className="flex-1"
                     >
                       <Button variant="outline" size="sm" className="w-full">
-                        Log In
+                        লগইন
                       </Button>
                     </Link>
                     <Link
@@ -342,7 +342,7 @@ export function MobileTabBar({
                       className="flex-1"
                     >
                       <Button variant="primary" size="sm" className="w-full">
-                        Sign Up
+                        সাইন আপ
                       </Button>
                     </Link>
                   </div>
@@ -363,7 +363,7 @@ export function MobileTabBar({
                     className="h-4 w-4 shrink-0 text-teal-600"
                     aria-hidden="true"
                   />
-                  <span>Play Safely • Set BDT Limits</span>
+                  <span>নিরাপদ গেমিং • BDT লিমিট সেট করুন</span>
                 </Link>
 
                 {isAuthenticated ? (
@@ -373,7 +373,7 @@ export function MobileTabBar({
                     className="flex w-full items-center justify-center gap-2 rounded-btn border border-danger/25 bg-danger/5 px-3 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger/10"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    Sign Out
+                    সাইন আউট
                   </button>
                 ) : null}
               </div>

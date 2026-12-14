@@ -32,18 +32,18 @@ import { useAppStore } from "@/store/useAppStore";
 type FilterCategory = "all" | PromotionCategory;
 
 const CATEGORY_TABS: Array<{ value: FilterCategory; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "welcome", label: "Welcome" },
-  { value: "reload", label: "Reload" },
-  { value: "cashback", label: "Cashback" },
-  { value: "tournament", label: "Tournament" },
+  { value: "all", label: "সব" },
+  { value: "welcome", label: "ওয়েলকাম" },
+  { value: "reload", label: "রিলোড" },
+  { value: "cashback", label: "ক্যাশব্যাক" },
+  { value: "tournament", label: "টুর্নামেন্ট" },
 ];
 
 const CATEGORY_LABELS: Record<PromotionCategory, string> = {
-  welcome: "Welcome",
-  reload: "Reload",
-  cashback: "Cashback",
-  tournament: "Tournament",
+  welcome: "ওয়েলকাম",
+  reload: "রিলোড",
+  cashback: "ক্যাশব্যাক",
+  tournament: "টুর্নামেন্ট",
 };
 
 function formatExpiryDate(iso: string): string {
@@ -115,15 +115,15 @@ export default function PromotionsPage() {
       await claimPromotion(promo.slug);
       setClaimedIds((prev) => [...prev, promo.id]);
       toast({
-        title: "Opted in to promotion",
-        description: `${promo.title} (${promo.wageringRequirement} wagering) is now active on your account.`,
+        title: "প্রমোশন ক্লেইম সম্পন্ন হয়েছে",
+        description: `${promo.title} (${promo.wageringRequirement} ওয়েজারিং) আপনার অ্যাকাউন্টে চালু হয়েছে।`,
         variant: "success",
       });
     } catch (err) {
       toast({
-        title: "Could not claim promotion",
+        title: "প্রমোশন ক্লেইম ব্যর্থ হয়েছে",
         description:
-          err instanceof Error ? err.message : "Please sign in and try again.",
+          err instanceof Error ? err.message : "অনুগ্রহ করে লগইন করে আবার চেষ্টা করুন।",
         variant: "danger",
       });
     }
@@ -136,16 +136,15 @@ export default function PromotionsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="cyan" className="uppercase tracking-wider">
             <Sparkles className="h-3 w-3" aria-hidden="true" />
-            BN911 Rewards
+            BN911 রিওয়ার্ডস
           </Badge>
-          <Badge variant="muted">BDT (৳) Single Currency</Badge>
+          <Badge variant="muted">BDT (৳) সিঙ্গেল কারেন্সি</Badge>
         </div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Promotions &amp; Bonuses
+          প্রমোশন ও বোনাস
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Transparent BDT offers with upfront wagering requirements, minimum
-          deposits, and clear eligibility terms.
+          স্বচ্ছ ওয়েজারিং শর্ত, ন্যূনতম ডিপোজিট এবং স্পষ্ট নিয়মাবলীসহ সকল BDT বোনাস অফার।
         </p>
       </div>
 
@@ -158,15 +157,14 @@ export default function PromotionsPage() {
               aria-hidden="true"
             />
             <span>
-              Promotional claims are paused while your self-exclusion safeguard
-              is active.
+              সেল্ফ-এক্সক্লুশন চালু থাকা অবস্থায় প্রমোশন ক্লেইম বন্ধ রয়েছে।
             </span>
           </div>
           <Link
             href="/responsible-gaming"
             className="font-medium text-primary hover:underline"
           >
-            Responsible Gaming
+            দায়িত্বশীল গেমিং
           </Link>
         </div>
       ) : null}

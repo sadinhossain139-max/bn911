@@ -69,8 +69,18 @@ const config: Config = {
         sm: "calc(var(--radius-button) - 2px)",
       },
       fontFamily: {
-        sans: ["var(--font-plus-jakarta-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-space-grotesk)", "system-ui", "sans-serif"],
+        sans: [
+          "var(--font-noto-bengali)",
+          "var(--font-plus-jakarta-sans)",
+          "system-ui",
+          "sans-serif",
+        ],
+        display: [
+          "var(--font-noto-bengali)",
+          "var(--font-space-grotesk)",
+          "system-ui",
+          "sans-serif",
+        ],
         numeric: ["var(--font-space-grotesk)", "system-ui", "sans-serif"],
       },
       keyframes: {

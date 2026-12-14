@@ -1,5 +1,5 @@
 /**
- * BN911 Ethical AI Assistant — Presentation-Layer Keyword Matcher
+ * BN911 Ethical AI Assistant — Presentation-Layer Keyword Matcher (Bengali)
  * Strictly non-human, non-persuasive, and safety-first.
  */
 
@@ -24,38 +24,38 @@ export interface AIResponsePayload {
 }
 
 export const AI_SUGGESTED_PROMPTS: readonly string[] = [
-  "How do I set a deposit limit?",
-  "Explain RTP",
-  "Find a game",
-  "Take a break",
+  "ডিপোজিট লিমিট কীভাবে সেট করব?",
+  "RTP কী?",
+  "গেম খুঁজুন",
+  "বিরতি নিতে চাই",
 ] as const;
 
 const SAFETY_KEYWORDS =
-  /\b(limit|limits|break|pause|cool|cooling|exclude|exclusion|self-exclude|stop|addict|addiction|problem|control|losing|loss|losses|quit|help me stop|gambling problem)\b/i;
+  /(limit|limits|break|pause|cool|cooling|exclude|exclusion|self-exclude|stop|addict|addiction|problem|control|losing|loss|losses|quit|লিমিট|বিরতি|বন্ধ|সেল্ফ|নিয়ন্ত্রণ|আসক্তি)/i;
 
 const RTP_KEYWORDS =
-  /\b(rtp|return to player|volatility|fair|fairness|odds|house edge|rng|random)\b/i;
+  /(rtp|return to player|volatility|fair|fairness|odds|house edge|rng|random|আরটিপি)/i;
 
-const CRASH_KEYWORDS = /\b(crash|aviator|multiplier|mines|plinko)\b/i;
+const CRASH_KEYWORDS = /(crash|aviator|multiplier|mines|plinko|ক্র্যাশ|এভিয়েটর)/i;
 
 const GAME_DISCOVERY_KEYWORDS =
-  /\b(find|game|games|slot|slots|live casino|roulette|baccarat|blackjack|sports|cricket|football|provider|jili|pragmatic|evolution|pg soft)\b/i;
+  /(find|game|games|slot|slots|live casino|roulette|baccarat|blackjack|sports|cricket|football|provider|jili|pragmatic|evolution|pg soft|গেম|স্লট|ক্যাসিনো|স্পোর্টস)/i;
 
 const WALLET_KEYWORDS =
-  /\b(wallet|deposit|withdraw|withdrawal|payout|bkash|nagad|rocket|bank|card|crypto|bdt|taka|balance|kyc|verify|verification)\b/i;
+  /(wallet|deposit|withdraw|withdrawal|payout|bkash|nagad|bdt|taka|balance|kyc|verify|verification|ওয়ালেট|ডিপোজিট|উত্তোলন|বিকাশ|নগদ|ব্যালেন্স)/i;
 
 const PROMO_VIP_KEYWORDS =
-  /\b(promo|promotion|promotions|bonus|wagering|rollover|vip|tier|cashback|loyalty)\b/i;
+  /(promo|promotion|promotions|bonus|wagering|rollover|vip|tier|cashback|loyalty|বোনাস|প্রমোশন|ভিআইপি|ক্যাশব্যাক)/i;
 
 const HUMAN_SUPPORT_KEYWORDS =
-  /\b(human|agent|person|support|ticket|bug|error|broken|account|dispute|complaint|missing)\b/i;
+  /(human|agent|person|support|ticket|bug|error|broken|account|dispute|complaint|missing|সাপোর্ট|মানুষ|এজেন্ট|অ্যাকাউন্ট|সমস্যা)/i;
 
 function simulateAssistantLatency(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 250));
 }
 
 /**
- * Generates a neutral, strictly ethical mock AI response.
+ * Generates a neutral, strictly ethical mock AI response in Bengali.
  * Never claims to be human, never encourages betting/depositing,
  * and always routes safety/control intents to /responsible-gaming.
  */
@@ -69,22 +69,23 @@ export async function getMockAIResponse(
   if (!normalized) {
     return {
       content:
-        "I am an automated AI assistant. You can ask about setting BDT limits, understanding RTP, navigating game categories, or reaching human support.",
-      actionLink: { label: "Contact Human Support", href: "/support" },
+        "আমি একটি স্বয়ংক্রিয় AI সহায়ক, কোনো মানুষ নই। আপনি BDT লিমিট সেট করা, গেমের নিয়ম, RTP বোঝা বা হিউম্যান সাপোর্টে যোগাযোগ সম্পর্কে জানতে পারেন।",
+      actionLink: { label: "হিউম্যান সাপোর্টে যোগাযোগ করুন", href: "/support" },
     };
   }
 
   // 1. Mandatory safety routing takes absolute priority
   if (SAFETY_KEYWORDS.test(normalized)) {
-    const isBreakIntent = /\b(break|pause|cool|cooling|exclude|exclusion|stop|addict|quit)\b/i.test(
-      normalized
-    );
+    const isBreakIntent =
+      /(break|pause|cool|cooling|exclude|exclusion|stop|addict|quit|বিরতি|বন্ধ|সেল্ফ)/i.test(
+        normalized
+      );
     return {
       content: isBreakIntent
-        ? "Taking a break is always supported on BN911. You can activate a cooling-off period (24 hours, 7 days, or 30 days) or self-exclusion (6 months to 5 years) directly in Responsible Gaming. Your remaining cash balance remains accessible through Support."
-        : "You can set or lower daily deposit, weekly loss, and daily wager limits in BDT at any time from the Responsible Gaming center. Lowering a limit applies immediately, and you can also configure reality-check session reminders.",
+        ? "BN911-এ যেকোনো সময় বিরতি নেওয়ার সম্পূর্ণ সুবিধা রয়েছে। আপনি দায়িত্বশীল গেমিং পেজ থেকে কুলিং-অফ (২৪ ঘণ্টা, ৭ দিন বা ৩০ দিন) অথবা সেল্ফ-এক্সক্লুশন (৬ মাস থেকে ৫ বছর) চালু করতে পারেন। আপনার অবশিষ্ট ক্যাশ ব্যালেন্স উত্তোলনের সুবিধা চালু থাকবে।"
+        : "আপনি যেকোনো সময় দায়িত্বশীল গেমিং পেজ থেকে দৈনিক ডিপোজিট, সাপ্তাহিক লস এবং দৈনিক ওয়েজার লিমিট (BDT) সেট বা কমাতে পারবেন। লিমিট কমালে তাৎক্ষণিকভাবে কার্যকর হয়।",
       actionLink: {
-        label: "Open Responsible Gaming Controls",
+        label: "দায়িত্বশীল গেমিং কন্ট্রোল খুলুন",
         href: "/responsible-gaming",
       },
       isSafetyRoute: true,
@@ -95,8 +96,8 @@ export async function getMockAIResponse(
   if (RTP_KEYWORDS.test(normalized)) {
     return {
       content:
-        "RTP (Return to Player) is the long-term theoretical percentage of total wagers a game is designed to return over millions of rounds—for example, 96.5% RTP corresponds to a 3.5% theoretical house edge. Volatility describes payout swing size (Low = more frequent smaller payouts; High = less frequent larger swings). Neither metric predicts or guarantees the outcome of any individual session.",
-      actionLink: { label: "Browse Game Specs in Lobby", href: "/" },
+        "RTP (Return to Player) হলো দীর্ঘমেয়াদে লাখ লাখ রাউন্ডের গড় গাণিতিক রিটার্ন হার — যেমন ৯৬.৫% RTP মানে দীর্ঘমেয়াদে ৩.৫% হাউস এজ। এটি কোনো একক সেশনের ফলাফল বা জয়ের নিশ্চয়তা দেয় না।",
+      actionLink: { label: "লবিতে গেম দেখুন", href: "/" },
     };
   }
 
@@ -104,8 +105,8 @@ export async function getMockAIResponse(
   if (CRASH_KEYWORDS.test(normalized)) {
     return {
       content:
-        "BN911's Crash Arena hosts shared multiplayer rounds where every participant sees the same server-determined multiplier curve. Balances update strictly via backend server callbacks, and past round history cannot predict future crash points.",
-      actionLink: { label: "Open Crash Arena", href: "/crash" },
+        "BN911-এর ক্র্যাশ এরিনায় সকল প্লেয়ার একসাথে সার্ভার-নিয়ন্ত্রিত লাইভ মাল্টিপ্লায়ার দেখতে পান। ব্যালেন্স সরাসরি সার্ভার কলব্যাকের মাধ্যমে আপডেট হয় এবং আগের রাউন্ড দেখে ভবিষ্যতের ক্র্যাশ অনুমান করা যায় না।",
+      actionLink: { label: "ক্র্যাশ এরিনা খুলুন", href: "/crash" },
     };
   }
 
@@ -113,8 +114,8 @@ export async function getMockAIResponse(
   if (GAME_DISCOVERY_KEYWORDS.test(normalized)) {
     return {
       content:
-        "You can browse all 24 titles in the Lobby using the category tabs (Casino, Slots, Live Casino, Crash / Aviator, Sports), provider filter chips (JILI, PG Soft, Pragmatic Play, Evolution, Spribe, and more), or the top search bar. Each game card displays its theoretical RTP, volatility, and minimum BDT stake.",
-      actionLink: { label: "Go to Game Lobby", href: "/" },
+        "হোম লবির ক্যাটাগরি ট্যাব (ক্যাসিনো, স্লটস, লাইভ ক্যাসিনো, ক্র্যাশ, স্পোর্টস), প্রোভাইডার ফিল্টার (JILI, PG Soft, Pragmatic Play, Evolution, Spribe) অথবা সার্চ বার ব্যবহার করে সহজেই গেম খুঁজে নিতে পারবেন।",
+      actionLink: { label: "গেম লবিতে যান", href: "/" },
     };
   }
 
@@ -122,41 +123,33 @@ export async function getMockAIResponse(
   if (WALLET_KEYWORDS.test(normalized)) {
     return {
       content:
-        "BN911 operates strictly in Bangladeshi Taka (BDT ৳) with a server-synced seamless wallet. You can review your Available, Bonus, and Locked balances, check KYC status, and view paginated bKash, Nagad, Rocket, Bank, Card, and Crypto transactions in your Wallet.",
-      actionLink: { label: "Open BDT Wallet", href: "/wallet" },
+        "BN911 শুধুমাত্র বাংলাদেশি টাকায় (BDT ৳) bKash এবং Nagad-এর মাধ্যমে ডিপোজিট ও উত্তোলন সাপোর্ট করে। আপনার উপলব্ধ, বোনাস ও লকড ব্যালেন্স এবং লেনদেন ইতিহাস ওয়ালেট পেজে দেখতে পারবেন।",
+      actionLink: { label: "BDT ওয়ালেট খুলুন", href: "/wallet" },
     };
   }
 
   // 6. Promotions & VIP
   if (PROMO_VIP_KEYWORDS.test(normalized)) {
-    const isVip = /\b(vip|tier|loyalty)\b/i.test(normalized);
-    if (isVip) {
-      return {
-        content:
-          "The BN911 VIP Club has 5 tiers (Bronze through Diamond) based on cumulative settled BDT wagering over time. You can inspect exact tier thresholds, weekly cashback rates, and daily withdrawal limits on the VIP Club page.",
-        actionLink: { label: "View VIP Tiers", href: "/vip" },
-      };
-    }
     return {
       content:
-        "All BN911 promotions display their wagering requirements, minimum BDT deposit, and expiry date upfront. Open Full Terms on any promotion card to read eligible game contributions before opting in.",
-      actionLink: { label: "View Promotions", href: "/promotions" },
+        "প্রমোশন ও ভিআইপি ক্লাব পেজে প্রতিটি বোনাসের ওয়েজারিং শর্ত, ন্যূনতম ডিপোজিট এবং টিয়ার সুবিধাসমূহ স্বচ্ছভাবে দেওয়া আছে।",
+      actionLink: { label: "প্রমোশন দেখুন", href: "/promotions" },
     };
   }
 
-  // 7. Human support & account issues
+  // 7. Human support routing
   if (HUMAN_SUPPORT_KEYWORDS.test(normalized)) {
     return {
       content:
-        "For account-specific questions, payment checks, KYC reviews, or technical issues, please reach out to a human agent in the BN911 Support Center.",
-      actionLink: { label: "Talk to Human Support", href: "/support" },
+        "অ্যাকাউন্ট, পেমেন্ট, KYC বা টেকনিক্যাল যেকোনো সমস্যার জন্য আমাদের হিউম্যান সাপোর্ট টিম সাহায্য করতে প্রস্তুত।",
+      actionLink: { label: "সাপোর্ট সেন্টারে যান", href: "/support" },
     };
   }
 
   // 8. Honest default fallback
   return {
     content:
-      "I am an automated AI assistant and can help with site navigation, explaining RTP/volatility, finding game categories, or setting Responsible Gaming limits. For account-specific requests, please contact our human support team.",
-    actionLink: { label: "Visit Support Center", href: "/support" },
+      "আমি একটি স্বয়ংক্রিয় AI সহায়ক। আমি গেম নেভিগেশন, নিয়মাবলী, RTP এবং BDT লিমিট সেট করতে সাহায্য করতে পারি। ব্যক্তিগত অ্যাকাউন্ট সংক্রান্ত সহায়তার জন্য সাপোর্ট সেন্টারে যোগাযোগ করুন।",
+    actionLink: { label: "সাপোর্ট সেন্টার খুলুন", href: "/support" },
   };
 }

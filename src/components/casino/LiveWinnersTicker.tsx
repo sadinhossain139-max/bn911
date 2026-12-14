@@ -56,7 +56,7 @@ export function LiveWinnersTicker() {
     >
       <div className="flex shrink-0 items-center gap-1.5 border-r border-border pr-3 text-xs font-semibold uppercase tracking-wider text-primary">
         <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-        <span className="hidden sm:inline">Live Wins</span>
+        <span className="hidden sm:inline">লাইভ জয়</span>
       </div>
 
       {loading ? (

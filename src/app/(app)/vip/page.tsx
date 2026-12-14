@@ -65,28 +65,26 @@ export default function VipClubPage() {
           <div className="space-y-3">
             <Badge variant="gold" className="uppercase tracking-wider">
               <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-              BN911 VIP Club
+              BN911 ভিআইপি ক্লাব
             </Badge>
 
             <div className="flex flex-wrap items-baseline gap-3">
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                {currentTierName} Tier
+                {currentTierName} টিয়ার
               </h1>
               <span className="text-sm text-muted-foreground">
-                {user ? `@${user.username}` : "Guest Preview"}
+                {user ? `@${user.username}` : "গেস্ট প্রিভিউ"}
               </span>
             </div>
 
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-              VIP tiers reflect cumulative settled BDT wagering over time.
-              Higher tiers provide increased weekly cashback rates, birthday
-              rewards, and higher daily withdrawal limits.
+              আপনার মোট BDT ওয়েজারিং অনুযায়ী ভিআইপি টিয়ার উন্নত হয়। উচ্চতর টিয়ারে সাপ্তাহিক ক্যাশব্যাক, জন্মদিনের উপহার এবং বেশি দৈনিক উত্তোলন সীমা পাওয়া যায়।
             </p>
           </div>
 
           <div className="w-full max-w-md space-y-3 rounded-card border border-gold/30 bg-canvas/75 p-4 backdrop-blur-sm">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Total Wagered (BDT)</span>
+              <span className="text-muted-foreground">মোট ওয়েজার (BDT)</span>
               <span className="font-numeric font-bold text-gold">
                 {formatBDT(totalWageredBDT, { decimals: 0 })}
               </span>
@@ -94,7 +92,7 @@ export default function VipClubPage() {
 
             <div
               role="progressbar"
-              aria-label="Progress toward next VIP tier"
+              aria-label="পরবর্তী ভিআইপি টিয়ারের অগ্রগতি"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progressPercent}
@@ -110,11 +108,11 @@ export default function VipClubPage() {
               <span className="font-medium text-foreground">
                 {nextTier
                   ? `${currentTierName} → ${nextTier.name}`
-                  : "Maximum Tier Reached"}
+                  : "সর্বোচ্চ টিয়ারে পৌঁছেছেন"}
               </span>
               <span className="font-numeric text-muted-foreground">
                 {nextTier
-                  ? `${formatBDT(remainingBDT, { decimals: 0 })} remaining (${progressPercent}%)`
+                  ? `বাকি ${formatBDT(remainingBDT, { decimals: 0 })} (${progressPercent}%)`
                   : "100%"}
               </span>
             </div>
@@ -123,11 +121,11 @@ export default function VipClubPage() {
       </section>
 
       {/* 5-Tier Visual Ladder */}
-      <section aria-label="VIP tier ladder" className="space-y-3">
+      <section aria-label="ভিআইপি টিয়ার তালিকা" className="space-y-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-gold" aria-hidden="true" />
           <h2 className="font-display text-lg font-semibold text-foreground">
-            VIP Tier Progression
+            ভিআইপি টিয়ার ধাপসমূহ
           </h2>
         </div>
 
@@ -159,11 +157,11 @@ export default function VipClubPage() {
                       </span>
                       {isCurrent ? (
                         <Badge variant="gold" className="text-[10px]">
-                          Current
+                          বর্তমান
                         </Badge>
                       ) : isUnlocked ? (
                         <span
-                          aria-label="Unlocked tier"
+                          aria-label="আনলকড টিয়ার"
                           className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-success/20 text-success"
                         >
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -173,20 +171,20 @@ export default function VipClubPage() {
 
                     <p className="font-numeric text-xs text-muted-foreground">
                       {tier.minWagerBDT === 0
-                        ? "Entry Tier"
-                        : `${formatBDT(tier.minWagerBDT, { decimals: 0 })} wagered`}
+                        ? "প্রাথমিক টিয়ার"
+                        : `${formatBDT(tier.minWagerBDT, { decimals: 0 })} ওয়েজার`}
                     </p>
                   </CardHeader>
 
                   <CardContent className="space-y-2.5 text-xs">
                     <div className="flex items-center justify-between rounded-btn border border-border/70 bg-elevated/50 px-2.5 py-1.5">
-                      <span className="text-muted-foreground">Cashback</span>
+                      <span className="text-muted-foreground">ক্যাশব্যাক</span>
                       <span className="font-numeric font-bold text-gold">
                         {tier.cashbackPercent}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between rounded-btn border border-border/70 bg-elevated/50 px-2.5 py-1.5">
-                      <span className="text-muted-foreground">Weekly Bonus</span>
+                      <span className="text-muted-foreground">সাপ্তাহিক বোনাস</span>
                       <span className="font-numeric font-semibold text-foreground">
                         {formatBDT(tier.weeklyBonusBDT, { decimals: 0 })}
                       </span>
@@ -212,9 +210,9 @@ export default function VipClubPage() {
       </section>
 
       {/* Perk Comparison Table */}
-      <section aria-label="VIP perk comparison" className="space-y-3">
+      <section aria-label="ভিআইপি সুবিধা তুলনা" className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-foreground">
-          Tier Perk Comparison
+          টিয়ার সুবিধার তুলনা
         </h2>
 
         <div className="overflow-hidden rounded-card border border-border bg-card">

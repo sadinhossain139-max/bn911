@@ -14,32 +14,32 @@ interface StatusMeta {
 
 const STATUS_MAP: Record<SupportedStatus, StatusMeta> = {
   completed: {
-    label: "Completed",
+    label: "সম্পন্ন",
     variant: "success",
     dotClass: "bg-success",
   },
   verified: {
-    label: "Verified",
+    label: "ভেরিফাইড",
     variant: "success",
     dotClass: "bg-success",
   },
   processing: {
-    label: "Processing",
+    label: "প্রসেসিং",
     variant: "cyan",
     dotClass: "bg-primary animate-pulse",
   },
   pending: {
-    label: "Pending",
+    label: "অপেক্ষমাণ",
     variant: "gold",
     dotClass: "bg-gold",
   },
   failed: {
-    label: "Failed",
+    label: "ব্যর্থ",
     variant: "danger",
     dotClass: "bg-danger",
   },
   unverified: {
-    label: "Unverified",
+    label: "অযাচাইকৃত",
     variant: "muted",
     dotClass: "bg-muted-foreground",
   },

@@ -220,7 +220,7 @@ export function WithdrawModal({
               onClick={onClose}
               disabled={savingPin}
             >
-              Cancel
+              বাতিল
             </Button>
             <Button
               type="submit"
@@ -248,7 +248,7 @@ export function WithdrawModal({
               onClick={onClose}
               disabled={submitting}
             >
-              Cancel
+              বাতিল
             </Button>
             <Button
               type="submit"

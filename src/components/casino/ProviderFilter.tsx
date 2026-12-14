@@ -59,7 +59,7 @@ export function ProviderFilter({
             : "border-border bg-card text-muted-foreground hover:border-border/80 hover:bg-elevated hover:text-foreground"
         )}
       >
-        <span>All Providers</span>
+        <span>সব প্রোভাইডার</span>
       </button>
 
       {providers.map((provider) => {

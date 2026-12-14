@@ -33,7 +33,7 @@ interface RegisterErrors {
 
 interface PasswordStrength {
   score: 0 | 1 | 2 | 3 | 4;
-  label: "Weak" | "Fair" | "Good" | "Strong";
+  label: "দুর্বল" | "মোটামুটি" | "ভালো" | "শক্তিশালী";
   barClass: string;
   textClass: string;
 }
@@ -48,7 +48,7 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (score <= 1) {
     return {
       score: password.length === 0 ? 0 : 1,
-      label: "Weak",
+      label: "দুর্বল",
       barClass: "bg-danger",
       textClass: "text-danger",
     };
@@ -56,7 +56,7 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (score === 2) {
     return {
       score: 2,
-      label: "Fair",
+      label: "মোটামুটি",
       barClass: "bg-gold",
       textClass: "text-gold",
     };
@@ -64,14 +64,14 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (score === 3) {
     return {
       score: 3,
-      label: "Good",
+      label: "ভালো",
       barClass: "bg-primary",
       textClass: "text-primary",
     };
   }
   return {
     score: 4,
-    label: "Strong",
+    label: "শক্তিশালী",
     barClass: "bg-success",
     textClass: "text-success",
   };
@@ -129,34 +129,34 @@ function RegisterFormContent() {
 
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
       nextErrors.username =
-        "Username must be 3–20 characters using letters, numbers, or underscores.";
+        "ইউজারনেম ৩–২০ অক্ষরের (ইংরেজি অক্ষর, সংখ্যা বা _) হতে হবে।";
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
     }
 
     if (!/^0?1[3-9]\d{8}$/.test(cleanPhone)) {
       nextErrors.phone =
-        "Enter a valid Bangladesh mobile number (e.g. 01712345678).";
+        "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678)।";
     }
 
     if (password.length < 6) {
-      nextErrors.password = "Password must be at least 6 characters.";
+      nextErrors.password = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
     }
 
     if (confirmPassword !== password) {
-      nextErrors.confirmPassword = "Passwords do not match.";
+      nextErrors.confirmPassword = "পাসওয়ার্ড দুটি মেলেনি।";
     }
 
     if (!ageConfirmed) {
       nextErrors.ageConfirmed =
-        "You must confirm you are at least 18 years old to register.";
+        "অ্যাকাউন্ট খুলতে আপনার বয়স কমপক্ষে ১৮ বছর হতে হবে।";
     }
 
     if (!termsAccepted) {
       nextErrors.termsAccepted =
-        "You must agree to the Terms of Service and Responsible Gaming policy.";
+        "শর্তাবলী এবং দায়িত্বশীল গেমিং নীতিমালা মেনে নিতে হবে।";
     }
 
     setErrors(nextErrors);
@@ -183,19 +183,19 @@ function RegisterFormContent() {
           void syncBalanceFromServer();
         }
         toast({
-          title: "Account created on BN911",
+          title: "BN911 অ্যাকাউন্ট তৈরি হয়েছে",
           description:
-            "Welcome aboard! Your BDT seamless wallet is active. Complete KYC before withdrawing.",
+            "স্বাগতম! আপনার BDT সিমলেস ওয়ালেট এখন সক্রিয় রয়েছে।",
           variant: "success",
         });
         router.push("/");
       } catch (err) {
         toast({
-          title: "Registration failed",
+          title: "রেজিস্ট্রেশন ব্যর্থ হয়েছে",
           description:
             err instanceof Error
               ? err.message
-              : "Could not create your account. Please try again.",
+              : "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।",
           variant: "danger",
         });
       } finally {
@@ -216,9 +216,9 @@ function RegisterFormContent() {
     });
 
     toast({
-      title: "Account created on BN911",
+      title: "BN911 অ্যাকাউন্ট তৈরি হয়েছে",
       description:
-        "Welcome aboard! Your BDT seamless wallet is active. Complete KYC before withdrawing.",
+        "স্বাগতম! আপনার BDT সিমলেস ওয়ালেট এখন সক্রিয় রয়েছে।",
       variant: "success",
     });
 
@@ -229,9 +229,9 @@ function RegisterFormContent() {
   return (
     <Card glow className="shadow-xl shadow-slate-900/10">
       <CardHeader className="space-y-1.5 pb-4">
-        <CardTitle className="text-2xl">Create your BN911 account</CardTitle>
+        <CardTitle className="text-2xl">নতুন BN911 অ্যাকাউন্ট খুলুন</CardTitle>
         <CardDescription>
-          Join in under a minute with a verified 18+ player profile.
+          ১ মিনিটেরও কম সময়ে আপনার ১৮+ প্লেয়ার অ্যাকাউন্ট তৈরি করুন।
         </CardDescription>
       </CardHeader>
 
@@ -243,9 +243,9 @@ function RegisterFormContent() {
             aria-hidden="true"
           />
           <span>
-            Account currency:{" "}
+            অ্যাকাউন্ট কারেন্সি:{" "}
             <strong className="font-numeric text-primary">BDT (৳)</strong> —
-            Seamless wallet synced with BN911 server.
+            BN911 সার্ভারের সাথে সিঙ্ক করা সিমলেস ওয়ালেট।
           </span>
         </div>
 
@@ -256,14 +256,14 @@ function RegisterFormContent() {
               htmlFor="reg-username"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Username
+              ইউজারনেম
             </label>
             <Input
               id="reg-username"
               name="username"
               type="text"
               autoComplete="username"
-              placeholder="e.g. tanvir_911"
+              placeholder="যেমন: tanvir_911"
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value);
@@ -291,7 +291,7 @@ function RegisterFormContent() {
               htmlFor="reg-email"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Email Address
+              ইমেইল ঠিকানা
             </label>
             <Input
               id="reg-email"
@@ -324,7 +324,7 @@ function RegisterFormContent() {
               htmlFor="reg-phone"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Bangladesh Mobile Number
+              বাংলাদেশ মোবাইল নম্বর
             </label>
             <div className="flex items-stretch">
               <span
@@ -366,7 +366,7 @@ function RegisterFormContent() {
               htmlFor="reg-password"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Password
+              পাসওয়ার্ড
             </label>
             <div className="relative">
               <Input
@@ -374,7 +374,7 @@ function RegisterFormContent() {
                 name="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="At least 6 characters"
+                placeholder="কমপক্ষে ৬ অক্ষর"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -391,7 +391,7 @@ function RegisterFormContent() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
                 aria-pressed={showPassword}
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >
@@ -419,7 +419,7 @@ function RegisterFormContent() {
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Password strength:{" "}
+                  পাসওয়ার্ডের শক্তি:{" "}
                   <span className={cn("font-semibold", strength.textClass)}>
                     {strength.label}
                   </span>
@@ -444,7 +444,7 @@ function RegisterFormContent() {
               htmlFor="reg-confirm-password"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Confirm Password
+              পাসওয়ার্ড নিশ্চিত করুন
             </label>
             <div className="relative">
               <Input
@@ -452,7 +452,7 @@ function RegisterFormContent() {
                 name="confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Re-enter your password"
+                placeholder="পুনরায় পাসওয়ার্ড লিখুন"
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
@@ -469,8 +469,8 @@ function RegisterFormContent() {
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 aria-label={
                   showConfirmPassword
-                    ? "Hide confirm password"
-                    : "Show confirm password"
+                    ? "পাসওয়ার্ড লুকান"
+                    : "পাসওয়ার্ড দেখুন"
                 }
                 aria-pressed={showConfirmPassword}
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
@@ -500,13 +500,13 @@ function RegisterFormContent() {
               className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Referral Code (Optional)
+              রেফারেল কোড (ঐচ্ছিক)
             </label>
             <Input
               id="reg-referral"
               name="referralCode"
               type="text"
-              placeholder="e.g. BN7K9P2M"
+              placeholder="যেমন: BN7K9P2M"
               value={referralCode}
               onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
               maxLength={16}
@@ -540,10 +540,9 @@ function RegisterFormContent() {
                     variant="danger"
                     className="font-numeric mr-1.5 px-1.5 py-0 text-[10px] font-bold"
                   >
-                    18+
+                    ১৮+
                   </Badge>
-                  I confirm that I am at least 18 years old and legally
-                  permitted to play.
+                  আমি নিশ্চিত করছি যে আমার বয়স কমপক্ষে ১৮ বছর।
                 </label>
               </div>
               {errors.ageConfirmed ? (
@@ -577,14 +576,14 @@ function RegisterFormContent() {
                   htmlFor="reg-terms"
                   className="text-xs leading-relaxed text-muted-foreground select-none"
                 >
-                  I agree to the BN911 Terms of Service and acknowledge the{" "}
+                  আমি BN911-এর শর্তাবলী এবং{" "}
                   <Link
                     href="/responsible-gaming"
                     className="font-medium text-primary hover:underline"
                   >
-                    Responsible Gaming policy
-                  </Link>
-                  .
+                    দায়িত্বশীল গেমিং নীতিমালা
+                  </Link>{" "}
+                  মেনে নিচ্ছি।
                 </label>
               </div>
               {errors.termsAccepted ? (
@@ -609,10 +608,10 @@ function RegisterFormContent() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Creating account...
+                অ্যাকাউন্ট তৈরি হচ্ছে...
               </>
             ) : (
-              "Create Account"
+              "অ্যাকাউন্ট তৈরি করুন"
             )}
           </Button>
         </form>
@@ -620,12 +619,12 @@ function RegisterFormContent() {
 
       <CardFooter className="justify-center border-t border-border/70 pt-4">
         <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
+          ইতিমধ্যে অ্যাকাউন্ট আছে?{" "}
           <Link
             href="/auth/login"
             className="font-semibold text-primary hover:underline"
           >
-            Sign in
+            লগইন করুন
           </Link>
         </p>
       </CardFooter>

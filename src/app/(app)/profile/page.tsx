@@ -49,9 +49,9 @@ import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 const KYC_BADGE_MAP = {
-  verified: { label: "Verified", variant: "success" as const },
-  pending: { label: "Pending", variant: "gold" as const },
-  unverified: { label: "Unverified", variant: "muted" as const },
+  verified: { label: "ভেরিফাইড", variant: "success" as const },
+  pending: { label: "অপেক্ষমাণ", variant: "gold" as const },
+  unverified: { label: "অযাচাইকৃত", variant: "muted" as const },
 };
 
 function formatDateTime(iso: string): string {
@@ -855,7 +855,7 @@ export default function ProfilePage() {
               onClick={() => setInfoModalOpen(false)}
               disabled={savingInfo}
             >
-              Cancel
+              বাতিল
             </Button>
             <Button
               type="submit"
@@ -955,7 +955,7 @@ export default function ProfilePage() {
               onClick={() => setPinModalOpen(false)}
               disabled={savingPin}
             >
-              Cancel
+              বাতিল
             </Button>
             <Button
               type="submit"

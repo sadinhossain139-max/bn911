@@ -268,15 +268,13 @@ export default function ResponsibleGamingPage() {
       <header className="space-y-3 border-b border-border/70 pb-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-primary">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Player Safety Center
+          প্লেয়ার নিরাপত্তা কেন্দ্র
         </div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Responsible Gaming &amp; Player Controls
+          দায়িত্বশীল গেমিং ও প্লেয়ার কন্ট্রোল
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Stay in complete control of your time and BDT budget. Set clear
-          boundaries, schedule session reminders, or take a break whenever you
-          choose.
+          আপনার সময় এবং BDT বাজেট সম্পূর্ণ নিয়ন্ত্রণে রাখুন। স্পষ্ট সীমা নির্ধারণ করুন, সেশন রিমাইন্ডার চালু করুন অথবা প্রয়োজনে বিরতি নিন।
         </p>
       </header>
 
@@ -294,20 +292,19 @@ export default function ResponsibleGamingPage() {
             <div className="space-y-0.5 text-sm">
               <p className="font-semibold text-foreground">
                 {hasActiveExclusion
-                  ? "Self-Exclusion Active"
-                  : "Cooling-Off Break Active"}
+                  ? "সেল্ফ-এক্সক্লুশন চালু আছে"
+                  : "কুলিং-অফ বিরতি চালু আছে"}
               </p>
               <p className="text-xs text-muted-foreground">
-                Active until{" "}
+                সক্রিয় থাকবে{" "}
                 <strong className="font-numeric text-foreground">
                   {formatIsoReadable(
                     hasActiveExclusion
                       ? rgSettings.selfExcludedUntil
                       : rgSettings.coolingOffUntil
                   )}
-                </strong>
-                . Remaining withdrawable cash balance stays accessible through
-                Support.
+                </strong>{" "}
+                পর্যন্ত। অবশিষ্ট উত্তোলনযোগ্য ব্যালেন্স সাপোর্টের মাধ্যমে তোলা যাবে।
               </p>
             </div>
           </div>
@@ -315,30 +312,30 @@ export default function ResponsibleGamingPage() {
       ) : null}
 
       {/* Section A — Live Session Tracker */}
-      <section aria-label="Live session tracker">
+      <section aria-label="লাইভ সেশন ট্র্যাকার">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-              Live Session Tracker &amp; Reality Check
+              লাইভ সেশন ট্র্যাকার ও রিয়েলিটি চেক
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="space-y-1">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Current Session Duration
+                বর্তমান সেশন সময়কাল
               </p>
               <p className="font-numeric text-3xl font-bold tracking-tight text-foreground">
                 {formatElapsed(elapsedMs)}
               </p>
               <p className="text-xs text-muted-foreground">
-                Tracks elapsed time since this browser session began.
+                এই সেশন শুরু হওয়ার পর থেকে অতিবাহিত সময়।
               </p>
             </div>
 
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Reality-check reminder interval
+                রিমাইন্ডার বিরতি
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {REMINDER_OPTIONS.map((mins) => {
@@ -357,7 +354,7 @@ export default function ResponsibleGamingPage() {
                           : "border-border bg-elevated text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      {mins} min
+                      {mins} মিনিট
                     </button>
                   );
                 })}
@@ -368,12 +365,12 @@ export default function ResponsibleGamingPage() {
       </section>
 
       {/* Section B — Deposit, Loss & Wager Limits */}
-      <section aria-label="Deposit, loss, and wager limits">
+      <section aria-label="ডিপোজিট, লস এবং ওয়েজার লিমিট">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Sliders className="h-4 w-4 text-primary" aria-hidden="true" />
-              Deposit, Loss &amp; Wager Limits (BDT ৳)
+              ডিপোজিট, লস ও ওয়েজার লিমিট (BDT ৳)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -382,7 +379,7 @@ export default function ResponsibleGamingPage() {
                 {[
                   {
                     id: "rg-daily-deposit",
-                    label: "Daily Deposit Limit",
+                    label: "দৈনিক ডিপোজিট লিমিট",
                     value: dailyDepositInput,
                     setValue: setDailyDepositInput,
                     current: rgSettings.dailyDepositLimitBDT,

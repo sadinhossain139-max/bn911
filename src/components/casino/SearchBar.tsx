@@ -13,7 +13,7 @@ export interface SearchBarProps {
 }
 
 export function SearchBar({
-  placeholder = "Search games or providers...",
+  placeholder = "গেম বা প্রোভাইডার খুঁজুন...",
   className,
 }: SearchBarProps) {
   const globalSearch = useAppStore((state) => state.globalSearch);
@@ -30,14 +30,14 @@ export function SearchBar({
         value={globalSearch}
         onChange={(event) => setGlobalSearch(event.target.value)}
         placeholder={placeholder}
-        aria-label="Search lobby games"
+        aria-label="গেম খুঁজুন"
         className="pl-9 pr-8"
       />
       {globalSearch ? (
         <button
           type="button"
           onClick={() => setGlobalSearch("")}
-          aria-label="Clear game search"
+          aria-label="সার্চ মুছুন"
           className="absolute right-2.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />

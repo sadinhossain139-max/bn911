@@ -27,7 +27,7 @@ interface LoginErrors {
 function validateIdentifier(raw: string): string | undefined {
   const value = raw.trim();
   if (!value) {
-    return "Enter your username, email address, or Bangladesh mobile number.";
+    return "আপনার ইউজারনেম, ইমেইল বা বাংলাদেশি মোবাইল নম্বর লিখুন।";
   }
 
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -36,7 +36,7 @@ function validateIdentifier(raw: string): string | undefined {
   const isUsername = /^[a-zA-Z0-9_]{3,24}$/.test(value);
 
   if (!isEmail && !isBdMobile && !isUsername) {
-    return "Enter a valid username (3+ chars), email, or 01XXXXXXXXX mobile number.";
+    return "সঠিক ইউজারনেম (৩+ অক্ষর), ইমেইল বা 01XXXXXXXXX মোবাইল নম্বর দিন।";
   }
   return undefined;
 }
@@ -58,9 +58,9 @@ export default function LoginPage() {
 
   const handleForgotPassword = () => {
     toast({
-      title: "Password recovery (Demo)",
+      title: "পাসওয়ার্ড রিকভারি",
       description:
-        "In production, password resets route through backend SMS/email OTP verification.",
+        "পাসওয়ার্ড রিসেট করতে আমাদের সাপোর্ট সেন্টারে যোগাযোগ করুন।",
       variant: "info",
     });
   };
@@ -73,9 +73,9 @@ export default function LoginPage() {
     if (identifierError) nextErrors.identifier = identifierError;
 
     if (!password) {
-      nextErrors.password = "Password is required.";
+      nextErrors.password = "পাসওয়ার্ড দিতে হবে।";
     } else if (password.length < 6) {
-      nextErrors.password = "Password must be at least 6 characters.";
+      nextErrors.password = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
     }
 
     setErrors(nextErrors);
@@ -96,18 +96,18 @@ export default function LoginPage() {
           void syncBalanceFromServer();
         }
         toast({
-          title: "Welcome back to BN911",
-          description: "Your BDT seamless wallet session is ready.",
+          title: "BN911-এ স্বাগতম",
+          description: "আপনার BDT সিমলেস ওয়ালেট সেশন চালু হয়েছে।",
           variant: "success",
         });
         router.push("/");
       } catch (err) {
         toast({
-          title: "Sign in failed",
+          title: "লগইন ব্যর্থ হয়েছে",
           description:
             err instanceof Error
               ? err.message
-              : "Invalid credentials. Please check your details and try again.",
+              : "তথ্য সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।",
           variant: "danger",
         });
       } finally {
@@ -130,8 +130,8 @@ export default function LoginPage() {
     );
 
     toast({
-      title: "Welcome back to BN911",
-      description: "Your BDT seamless wallet session is ready.",
+      title: "BN911-এ স্বাগতম",
+      description: "আপনার BDT সিমলেস ওয়ালেট সেশন চালু হয়েছে।",
       variant: "success",
     });
 
@@ -142,9 +142,9 @@ export default function LoginPage() {
   return (
     <Card glow className="shadow-xl shadow-slate-900/10">
       <CardHeader className="space-y-1.5 pb-4">
-        <CardTitle className="text-2xl">Sign in to BN911</CardTitle>
+        <CardTitle className="text-2xl">BN911-এ লগইন করুন</CardTitle>
         <CardDescription>
-          Access your BDT seamless wallet, casino lobby, and live crash rounds.
+          আপনার BDT ওয়ালেট, ক্যাসিনো লবি এবং লাইভ ক্র্যাশ রাউন্ডে প্রবেশ করুন।
         </CardDescription>
       </CardHeader>
 
@@ -156,7 +156,7 @@ export default function LoginPage() {
               htmlFor="login-identifier"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Username, Email, or Mobile
+              ইউজারনেম, ইমেইল বা মোবাইল নম্বর
             </label>
             <div className="relative">
               <User
@@ -168,7 +168,7 @@ export default function LoginPage() {
                 name="identifier"
                 type="text"
                 autoComplete="username"
-                placeholder="rafiq_bd911 or 01712348842"
+                placeholder="rafiq_bd911 অথবা 01712348842"
                 value={identifier}
                 onChange={(e) => {
                   setIdentifier(e.target.value);
@@ -201,14 +201,14 @@ export default function LoginPage() {
                 htmlFor="login-password"
                 className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
               >
-                Password
+                পাসওয়ার্ড
               </label>
               <button
                 type="button"
                 onClick={handleForgotPassword}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Forgot password?
+                পাসওয়ার্ড ভুলে গেছেন?
               </button>
             </div>
             <div className="relative">
@@ -221,7 +221,7 @@ export default function LoginPage() {
                 name="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder="আপনার পাসওয়ার্ড লিখুন"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -238,7 +238,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
                 aria-pressed={showPassword}
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >
@@ -273,7 +273,7 @@ export default function LoginPage() {
               htmlFor="login-remember"
               className="text-xs text-muted-foreground select-none"
             >
-              Remember this device
+              এই ডিভাইসে লগইন মনে রাখুন
             </label>
           </div>
 
@@ -287,28 +287,23 @@ export default function LoginPage() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Signing in...
+                লগইন হচ্ছে...
               </>
             ) : (
-              "Sign In"
+              "লগইন করুন"
             )}
           </Button>
         </form>
-
-        <p className="mt-4 text-center text-[11px] text-muted-foreground/80">
-          Demo mode: enter any valid username, email, or BD mobile with a 6+
-          character password.
-        </p>
       </CardContent>
 
       <CardFooter className="justify-center border-t border-border/70 pt-4">
         <p className="text-sm text-muted-foreground">
-          New to BN911?{" "}
+          BN911-এ নতুন?{" "}
           <Link
             href="/auth/register"
             className="font-semibold text-primary hover:underline"
           >
-            Create an account
+            নতুন অ্যাকাউন্ট তৈরি করুন
           </Link>
         </p>
       </CardFooter>

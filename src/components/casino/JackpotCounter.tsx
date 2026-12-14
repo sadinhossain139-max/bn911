@@ -55,7 +55,7 @@ export function JackpotCounter() {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            BN911 Progressive Jackpot Pool
+            BN911 প্রোগ্রেসিভ জ্যাকপট পুল
           </div>
 
           {poolBDT === null ? (
@@ -73,7 +73,7 @@ export function JackpotCounter() {
       </div>
 
       <p className="relative z-10 mt-2 text-xs text-muted-foreground">
-        Shared BDT jackpot pool synced across eligible slots & live tables.
+        নির্বাচিত স্লট ও লাইভ টেবিলের শেয়ার্ড BDT জ্যাকপট পুল।
       </p>
     </div>
   );

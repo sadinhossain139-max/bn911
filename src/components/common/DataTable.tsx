@@ -118,8 +118,8 @@ export function DataTable<T>({
       {showPagination && onPageChange ? (
         <div className="flex items-center justify-between border-t border-border bg-elevated/30 px-4 py-3">
           <p className="font-numeric text-xs text-muted-foreground">
-            Page <span className="font-semibold text-foreground">{page}</span>{" "}
-            of{" "}
+            পৃষ্ঠা <span className="font-semibold text-foreground">{page}</span>{" "}
+            /{" "}
             <span className="font-semibold text-foreground">{totalPages}</span>
           </p>
           <div className="flex items-center gap-2">
@@ -128,19 +128,19 @@ export function DataTable<T>({
               size="sm"
               disabled={loading || page <= 1}
               onClick={() => onPageChange(page - 1)}
-              aria-label="Previous page"
+              aria-label="পূর্ববর্তী পৃষ্ঠা"
             >
               <ChevronLeft className="h-4 w-4" />
-              Prev
+              পূর্ববর্তী
             </Button>
             <Button
               variant="outline"
               size="sm"
               disabled={loading || page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              aria-label="Next page"
+              aria-label="পরবর্তী পৃষ্ঠা"
             >
-              Next
+              পরবর্তী
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
