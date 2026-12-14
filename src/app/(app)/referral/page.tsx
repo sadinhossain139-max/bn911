@@ -91,7 +91,7 @@ export default function ReferralPage() {
   if (IS_LIVE_API && !authHydrating && !isAuthenticated) {
     return (
       <Card className="mx-auto max-w-lg p-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-primary">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
           <Users className="h-6 w-6" aria-hidden="true" />
         </div>
         <h1 className="font-display text-xl font-bold text-foreground">
@@ -154,7 +154,7 @@ export default function ReferralPage() {
                 </p>
               )}
             </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-emerald-50 text-primary">
+            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-primary/15 text-primary">
               <Users className="h-5 w-5" aria-hidden="true" />
             </span>
           </CardContent>
@@ -174,7 +174,7 @@ export default function ReferralPage() {
                 </p>
               )}
             </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-emerald-50 text-primary">
+            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-primary/15 text-primary">
               <UserCheck className="h-5 w-5" aria-hidden="true" />
             </span>
           </CardContent>
@@ -194,7 +194,7 @@ export default function ReferralPage() {
                 </p>
               )}
             </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-amber-50 text-gold">
+            <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-gold/15 text-gold">
               <Gift className="h-5 w-5" aria-hidden="true" />
             </span>
           </CardContent>

@@ -2,8 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Users, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,19 +26,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { IS_LIVE_API, register } from "@/lib/api";
+import { getCaptcha, register } from "@/lib/api";
+import type { CaptchaChallenge } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 interface RegisterErrors {
-  username?: string;
-  email?: string;
   phone?: string;
   password?: string;
   confirmPassword?: string;
+  captchaAnswer?: string;
   ageConfirmed?: string;
-  termsAccepted?: string;
 }
 
 interface PasswordStrength {
@@ -77,41 +87,70 @@ function getPasswordStrength(password: string): PasswordStrength {
   };
 }
 
-function RegisterFormContent() {
+function normalizeBdPhoneInput(raw: string): string | null {
+  const cleaned = raw.replace(/[\s\-()]+/g, "").trim();
+  const match = /^(?:\+?880|0)?(1[3-9]\d{8})$/.exec(cleaned);
+  if (!match) return null;
+  return `0${match[1]}`;
+}
+
+export default function RegisterPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const signIn = useAppStore((state) => state.signIn);
   const setUser = useAppStore((state) => state.setUser);
   const syncBalanceFromServer = useAppStore(
     (state) => state.syncBalanceFromServer
   );
 
-  const [username, setUsername] = React.useState("");
-  const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [referralCode, setReferralCode] = React.useState(
-    () => (searchParams.get("ref") ?? "").trim().toUpperCase()
-  );
+  const [captcha, setCaptcha] = React.useState<CaptchaChallenge | null>(null);
+  const [captchaLoading, setCaptchaLoading] = React.useState(true);
+  const [captchaAnswer, setCaptchaAnswer] = React.useState("");
+  const [referralCode, setReferralCode] = React.useState("");
+  const [referralExpanded, setReferralExpanded] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [ageConfirmed, setAgeConfirmed] = React.useState(false);
-  const [termsAccepted, setTermsAccepted] = React.useState(false);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
 
+  const loadCaptcha = React.useCallback(async () => {
+    setCaptchaLoading(true);
+    try {
+      const challenge = await getCaptcha();
+      setCaptcha(challenge);
+    } catch {
+      setCaptcha(null);
+    } finally {
+      setCaptchaLoading(false);
+    }
+  }, []);
+
   React.useEffect(() => {
-    const refParam = (searchParams.get("ref") ?? "").trim().toUpperCase();
+    void loadCaptcha();
+  }, [loadCaptcha]);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const refParam = (params.get("ref") ?? "").trim().toUpperCase();
     if (refParam) {
       setReferralCode(refParam);
+      setReferralExpanded(true);
     }
-  }, [searchParams]);
+  }, []);
 
   const strength = React.useMemo(
     () => getPasswordStrength(password),
     [password]
   );
+
+  const livePasswordMismatch =
+    confirmPassword.length > 0 && confirmPassword !== password;
+  const livePasswordMatch =
+    confirmPassword.length > 0 &&
+    password.length >= 6 &&
+    confirmPassword === password;
 
   const clearError = (field: keyof RegisterErrors) => {
     if (errors[field]) {
@@ -123,20 +162,10 @@ function RegisterFormContent() {
     event.preventDefault();
 
     const nextErrors: RegisterErrors = {};
-    const cleanUsername = username.trim();
-    const cleanEmail = email.trim();
-    const cleanPhone = phone.replace(/[\s-]/g, "");
+    const normalizedPhone = normalizeBdPhoneInput(phone);
+    const cleanCaptchaAnswer = captchaAnswer.trim();
 
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
-      nextErrors.username =
-        "ইউজারনেম ৩–২০ অক্ষরের (ইংরেজি অক্ষর, সংখ্যা বা _) হতে হবে।";
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      nextErrors.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
-    }
-
-    if (!/^0?1[3-9]\d{8}$/.test(cleanPhone)) {
+    if (!normalizedPhone) {
       nextErrors.phone =
         "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678)।";
     }
@@ -149,81 +178,56 @@ function RegisterFormContent() {
       nextErrors.confirmPassword = "পাসওয়ার্ড দুটি মেলেনি।";
     }
 
+    if (!captcha || !cleanCaptchaAnswer) {
+      nextErrors.captchaAnswer = "ছবিতে দেখানো ৪ সংখ্যার কোডটি লিখুন।";
+    }
+
     if (!ageConfirmed) {
       nextErrors.ageConfirmed =
         "অ্যাকাউন্ট খুলতে আপনার বয়স কমপক্ষে ১৮ বছর হতে হবে।";
     }
 
-    if (!termsAccepted) {
-      nextErrors.termsAccepted =
-        "শর্তাবলী এবং দায়িত্বশীল গেমিং নীতিমালা মেনে নিতে হবে।";
-    }
-
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    setSubmitting(true);
-    const localDigits = cleanPhone.startsWith("0")
-      ? cleanPhone.slice(1)
-      : cleanPhone;
-
-    if (IS_LIVE_API) {
-      try {
-        const profile = await register({
-          username: cleanUsername,
-          email: cleanEmail,
-          phone: `0${localDigits}`,
-          password,
-          isAgeVerified: ageConfirmed,
-          acceptedTerms: termsAccepted,
-          referralCode: referralCode.trim().toUpperCase() || undefined,
-        });
-        if (profile) {
-          setUser(profile);
-          void syncBalanceFromServer();
-        }
-        toast({
-          title: "BN911 অ্যাকাউন্ট তৈরি হয়েছে",
-          description:
-            "স্বাগতম! আপনার BDT সিমলেস ওয়ালেট এখন সক্রিয় রয়েছে।",
-          variant: "success",
-        });
-        router.push("/");
-      } catch (err) {
-        toast({
-          title: "রেজিস্ট্রেশন ব্যর্থ হয়েছে",
-          description:
-            err instanceof Error
-              ? err.message
-              : "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।",
-          variant: "danger",
-        });
-      } finally {
-        setSubmitting(false);
-      }
+    if (Object.keys(nextErrors).length > 0 || !normalizedPhone || !captcha) {
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    setSubmitting(true);
+    try {
+      const profile = await register({
+        phone: normalizedPhone,
+        password,
+        confirmPassword,
+        isAdultConfirmed: ageConfirmed,
+        captchaId: captcha.captchaId,
+        captchaAnswer: cleanCaptchaAnswer,
+        referralCode: referralCode.trim().toUpperCase() || undefined,
+      });
 
-    signIn({
-      username: cleanUsername,
-      displayName: cleanUsername,
-      email: cleanEmail,
-      phone: `+880 ${localDigits.slice(0, 4)}-${localDigits.slice(4)}`,
-      isAgeVerified: true,
-      kycStatus: "unverified",
-    });
+      setUser(profile);
+      void syncBalanceFromServer().catch(() => undefined);
 
-    toast({
-      title: "BN911 অ্যাকাউন্ট তৈরি হয়েছে",
-      description:
-        "স্বাগতম! আপনার BDT সিমলেস ওয়ালেট এখন সক্রিয় রয়েছে।",
-      variant: "success",
-    });
-
-    setSubmitting(false);
-    router.push("/");
+      const generatedId = profile.accountNumber ?? profile.username;
+      toast({
+        title: "BN911 অ্যাকাউন্ট তৈরি হয়েছে",
+        description: `স্বাগতম! আপনার ইউজার আইডি: ${generatedId}`,
+        variant: "success",
+      });
+      router.push("/");
+    } catch (err) {
+      toast({
+        title: "রেজিস্ট্রেশন ব্যর্থ হয়েছে",
+        description:
+          err instanceof Error
+            ? err.message
+            : "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+        variant: "danger",
+      });
+      setCaptchaAnswer("");
+      void loadCaptcha();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -231,7 +235,8 @@ function RegisterFormContent() {
       <CardHeader className="space-y-1.5 pb-4">
         <CardTitle className="text-2xl">নতুন BN911 অ্যাকাউন্ট খুলুন</CardTitle>
         <CardDescription>
-          ১ মিনিটেরও কম সময়ে আপনার ১৮+ প্লেয়ার অ্যাকাউন্ট তৈরি করুন।
+          শুধু মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে ৩০ সেকেন্ডে অ্যাকাউন্ট তৈরি করুন —
+          ইউজার আইডি স্বয়ংক্রিয়ভাবে তৈরি হবে।
         </CardDescription>
       </CardHeader>
 
@@ -245,86 +250,18 @@ function RegisterFormContent() {
           <span>
             অ্যাকাউন্ট কারেন্সি:{" "}
             <strong className="font-numeric text-primary">BDT (৳)</strong> —
-            BN911 সার্ভারের সাথে সিঙ্ক করা সিমলেস ওয়ালেট।
+            bKash ও Nagad সিমলেস ওয়ালেট।
           </span>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {/* Username */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="reg-username"
-              className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              ইউজারনেম
-            </label>
-            <Input
-              id="reg-username"
-              name="username"
-              type="text"
-              autoComplete="username"
-              placeholder="যেমন: tanvir_911"
-              value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                clearError("username");
-              }}
-              error={Boolean(errors.username)}
-              aria-describedby={
-                errors.username ? "reg-username-error" : undefined
-              }
-            />
-            {errors.username ? (
-              <p
-                id="reg-username-error"
-                role="alert"
-                className="text-xs text-danger"
-              >
-                {errors.username}
-              </p>
-            ) : null}
-          </div>
-
-          {/* Email */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="reg-email"
-              className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              ইমেইল ঠিকানা
-            </label>
-            <Input
-              id="reg-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                clearError("email");
-              }}
-              error={Boolean(errors.email)}
-              aria-describedby={errors.email ? "reg-email-error" : undefined}
-            />
-            {errors.email ? (
-              <p
-                id="reg-email-error"
-                role="alert"
-                className="text-xs text-danger"
-              >
-                {errors.email}
-              </p>
-            ) : null}
-          </div>
-
-          {/* Bangladesh Mobile */}
+          {/* 1. Bangladesh Mobile Number */}
           <div className="space-y-1.5">
             <label
               htmlFor="reg-phone"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              বাংলাদেশ মোবাইল নম্বর
+              মোবাইল নম্বর (Phone Number)
             </label>
             <div className="flex items-stretch">
               <span
@@ -337,6 +274,7 @@ function RegisterFormContent() {
                 id="reg-phone"
                 name="phone"
                 type="tel"
+                inputMode="numeric"
                 autoComplete="tel"
                 placeholder="01712345678"
                 value={phone}
@@ -346,7 +284,7 @@ function RegisterFormContent() {
                 }}
                 error={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? "reg-phone-error" : undefined}
-                className="rounded-l-none"
+                className="font-numeric rounded-l-none"
               />
             </div>
             {errors.phone ? (
@@ -360,13 +298,13 @@ function RegisterFormContent() {
             ) : null}
           </div>
 
-          {/* Password + 4-bar strength meter */}
+          {/* 2. Password + 4-bar strength meter */}
           <div className="space-y-1.5">
             <label
               htmlFor="reg-password"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              পাসওয়ার্ড
+              পাসওয়ার্ড (Password)
             </label>
             <div className="relative">
               <Input
@@ -438,13 +376,13 @@ function RegisterFormContent() {
             ) : null}
           </div>
 
-          {/* Confirm Password */}
+          {/* 3. Confirm Password + live mismatch validation */}
           <div className="space-y-1.5">
             <label
               htmlFor="reg-confirm-password"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              পাসওয়ার্ড নিশ্চিত করুন
+              কনফার্ম পাসওয়ার্ড (Confirm Password)
             </label>
             <div className="relative">
               <Input
@@ -458,9 +396,11 @@ function RegisterFormContent() {
                   setConfirmPassword(e.target.value);
                   clearError("confirmPassword");
                 }}
-                error={Boolean(errors.confirmPassword)}
+                error={Boolean(errors.confirmPassword) || livePasswordMismatch}
                 aria-describedby={
-                  errors.confirmPassword ? "reg-confirm-error" : undefined
+                  errors.confirmPassword || livePasswordMismatch
+                    ? "reg-confirm-error"
+                    : undefined
                 }
                 className="pr-10"
               />
@@ -468,9 +408,7 @@ function RegisterFormContent() {
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 aria-label={
-                  showConfirmPassword
-                    ? "পাসওয়ার্ড লুকান"
-                    : "পাসওয়ার্ড দেখুন"
+                  showConfirmPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"
                 }
                 aria-pressed={showConfirmPassword}
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
@@ -482,120 +420,194 @@ function RegisterFormContent() {
                 )}
               </button>
             </div>
-            {errors.confirmPassword ? (
+            {errors.confirmPassword || livePasswordMismatch ? (
               <p
                 id="reg-confirm-error"
                 role="alert"
                 className="text-xs text-danger"
               >
-                {errors.confirmPassword}
+                {errors.confirmPassword ?? "পাসওয়ার্ড দুটি মেলেনি।"}
+              </p>
+            ) : livePasswordMatch ? (
+              <p className="inline-flex items-center gap-1 text-xs font-medium text-success">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                পাসওয়ার্ড মিলেছে
               </p>
             ) : null}
           </div>
 
-          {/* Optional Referral Code (auto-filled from ?ref=CODE) */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="reg-referral"
-              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              রেফারেল কোড (ঐচ্ছিক)
-            </label>
-            <Input
-              id="reg-referral"
-              name="referralCode"
-              type="text"
-              placeholder="যেমন: BN7K9P2M"
-              value={referralCode}
-              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-              maxLength={16}
-              className="font-numeric uppercase"
-            />
+          {/* 4. Robot Verification (Server-Verified SVG CAPTCHA) */}
+          <div className="space-y-2 rounded-btn border border-border bg-secondary/50 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="reg-captcha"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-foreground"
+              >
+                <ShieldCheck
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                রোবট ভেরিফিকেশন (Robot Verify)
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCaptchaAnswer("");
+                  clearError("captchaAnswer");
+                  void loadCaptcha();
+                }}
+                disabled={captchaLoading}
+                aria-label="নতুন কোড নিন"
+                title="নতুন কোড নিন"
+                className="inline-flex items-center gap-1 rounded-btn border border-border bg-card px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    captchaLoading && "animate-spin"
+                  )}
+                  aria-hidden="true"
+                />
+                <span>↻ রিফ্রেশ</span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="flex h-[52px] w-[160px] shrink-0 items-center justify-center overflow-hidden rounded-btn border border-slate-700 bg-slate-950">
+                {captchaLoading ? (
+                  <Skeleton className="h-full w-full rounded-none bg-slate-800" />
+                ) : captcha?.imageDataUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={captcha.imageDataUrl}
+                      alt="রোবট ভেরিফিকেশন কোড"
+                      width={160}
+                      height={52}
+                      className="h-[52px] w-[160px] select-none object-contain"
+                    />
+                  </>
+                ) : (
+                  <span className="px-2 text-center text-[11px] text-rose-300">
+                    কোড লোড হয়নি
+                  </span>
+                )}
+              </div>
+
+              <Input
+                id="reg-captcha"
+                name="captchaAnswer"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                placeholder="ছবির কোডটি লিখুন"
+                value={captchaAnswer}
+                onChange={(e) => {
+                  setCaptchaAnswer(e.target.value);
+                  clearError("captchaAnswer");
+                }}
+                error={Boolean(errors.captchaAnswer)}
+                aria-describedby={
+                  errors.captchaAnswer ? "reg-captcha-error" : undefined
+                }
+                className="font-numeric h-[52px] flex-1 bg-card text-center text-lg font-bold tracking-[0.28em]"
+              />
+            </div>
+
+            {errors.captchaAnswer ? (
+              <p
+                id="reg-captcha-error"
+                role="alert"
+                className="text-xs text-danger"
+              >
+                {errors.captchaAnswer}
+              </p>
+            ) : null}
           </div>
 
-          {/* Mandatory 18+ & Terms checkboxes */}
-          <div className="space-y-3 rounded-btn border border-border bg-secondary/60 p-3.5">
-            <div className="space-y-1">
-              <div className="flex items-start gap-2.5">
-                <input
-                  id="reg-age-18"
-                  type="checkbox"
-                  checked={ageConfirmed}
-                  onChange={(e) => {
-                    setAgeConfirmed(e.target.checked);
-                    clearError("ageConfirmed");
-                  }}
-                  aria-invalid={Boolean(errors.ageConfirmed) || undefined}
-                  aria-describedby={
-                    errors.ageConfirmed ? "reg-age-error" : undefined
-                  }
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-emerald-600"
-                />
+          {/* 5. Optional Referral Code (auto-filled from ?ref=CODE or toggled) */}
+          <div className="space-y-1.5">
+            {!referralExpanded ? (
+              <button
+                type="button"
+                onClick={() => setReferralExpanded(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>রেফারেল কোড আছে? (ঐচ্ছিক)</span>
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : (
+              <>
                 <label
-                  htmlFor="reg-age-18"
-                  className="text-xs leading-relaxed text-foreground select-none"
+                  htmlFor="reg-referral"
+                  className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
-                  <Badge
-                    variant="danger"
-                    className="font-numeric mr-1.5 px-1.5 py-0 text-[10px] font-bold"
-                  >
-                    ১৮+
-                  </Badge>
-                  আমি নিশ্চিত করছি যে আমার বয়স কমপক্ষে ১৮ বছর।
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  রেফারেল কোড (ঐচ্ছিক)
                 </label>
-              </div>
-              {errors.ageConfirmed ? (
-                <p
-                  id="reg-age-error"
-                  role="alert"
-                  className="pl-6 text-xs text-danger"
-                >
-                  {errors.ageConfirmed}
-                </p>
-              ) : null}
-            </div>
+                <Input
+                  id="reg-referral"
+                  name="referralCode"
+                  type="text"
+                  placeholder="যেমন: BN7K9P2M"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  maxLength={16}
+                  className="font-numeric uppercase"
+                />
+              </>
+            )}
+          </div>
 
-            <div className="space-y-1">
-              <div className="flex items-start gap-2.5">
-                <input
-                  id="reg-terms"
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(e) => {
-                    setTermsAccepted(e.target.checked);
-                    clearError("termsAccepted");
-                  }}
-                  aria-invalid={Boolean(errors.termsAccepted) || undefined}
-                  aria-describedby={
-                    errors.termsAccepted ? "reg-terms-error" : undefined
-                  }
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-emerald-600"
-                />
-                <label
-                  htmlFor="reg-terms"
-                  className="text-xs leading-relaxed text-muted-foreground select-none"
+          {/* 6. 18+ Confirmation Checkbox */}
+          <div className="space-y-1.5 rounded-btn border border-border bg-secondary/60 p-3.5">
+            <div className="flex items-start gap-2.5">
+              <input
+                id="reg-age-18"
+                type="checkbox"
+                checked={ageConfirmed}
+                onChange={(e) => {
+                  setAgeConfirmed(e.target.checked);
+                  clearError("ageConfirmed");
+                }}
+                aria-invalid={Boolean(errors.ageConfirmed) || undefined}
+                aria-describedby={
+                  errors.ageConfirmed ? "reg-age-error" : undefined
+                }
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-emerald-600"
+              />
+              <label
+                htmlFor="reg-age-18"
+                className="select-none text-xs leading-relaxed text-foreground"
+              >
+                <Badge
+                  variant="danger"
+                  className="font-numeric mr-1.5 px-1.5 py-0 text-[10px] font-bold"
                 >
-                  আমি BN911-এর শর্তাবলী এবং{" "}
-                  <Link
-                    href="/responsible-gaming"
-                    className="font-medium text-primary hover:underline"
-                  >
-                    দায়িত্বশীল গেমিং নীতিমালা
-                  </Link>{" "}
-                  মেনে নিচ্ছি।
-                </label>
-              </div>
-              {errors.termsAccepted ? (
-                <p
-                  id="reg-terms-error"
-                  role="alert"
-                  className="pl-6 text-xs text-danger"
+                  ১৮+
+                </Badge>
+                আমি নিশ্চিত করছি আমার বয়স ১৮+ বছর এবং{" "}
+                <Link
+                  href="/responsible-gaming"
+                  className="font-medium text-primary hover:underline"
                 >
-                  {errors.termsAccepted}
-                </p>
-              ) : null}
+                  দায়িত্বশীল গেমিং নীতিমালা
+                </Link>{" "}
+                মেনে নিচ্ছি।
+              </label>
             </div>
+            {errors.ageConfirmed ? (
+              <p
+                id="reg-age-error"
+                role="alert"
+                className="pl-6 text-xs text-danger"
+              >
+                {errors.ageConfirmed}
+              </p>
+            ) : null}
           </div>
 
           <Button
@@ -629,13 +641,5 @@ function RegisterFormContent() {
         </p>
       </CardFooter>
     </Card>
-  );
-}
-
-export default function RegisterPage() {
-  return (
-    <React.Suspense fallback={null}>
-      <RegisterFormContent />
-    </React.Suspense>
   );
 }

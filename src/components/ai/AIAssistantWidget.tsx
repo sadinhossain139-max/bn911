@@ -113,7 +113,7 @@ export function AIAssistantWidget() {
 
   return (
     <>
-      {/* Floating Trigger Button (cleared above MobileTabBar on mobile) */}
+      {/* Floating Trigger Button (cleared cleanly above MobileTabBar) */}
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -122,19 +122,24 @@ export function AIAssistantWidget() {
         }
         aria-expanded={open}
         className={cn(
-          "fixed bottom-20 right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full border px-4 shadow-lg shadow-slate-900/15 transition-all lg:bottom-6 lg:right-6",
+          "fixed bottom-[76px] right-3 z-30 inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 shadow-lg shadow-slate-950/25 transition-all lg:bottom-6 lg:right-6",
           open
-            ? "border-border bg-secondary text-foreground hover:border-primary/50"
-            : "border-primary/40 bg-card text-foreground hover:border-primary hover:bg-secondary"
+            ? "border-border bg-white text-slate-900"
+            : "border-[#0F5E59] bg-[#0A4B47] text-white hover:border-[#F5B82E]"
         )}
       >
         {open ? (
-          <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <X className="h-4 w-4 text-slate-600" aria-hidden="true" />
         ) : (
-          <Bot className="h-5 w-5 text-primary" aria-hidden="true" />
+          <Bot className="h-4 w-4 text-[#FFD15C]" aria-hidden="true" />
         )}
-        <span className="font-display text-xs font-bold uppercase tracking-wider text-primary">
-          AI
+        <span
+          className={cn(
+            "font-display text-xs font-bold tracking-wide",
+            open ? "text-slate-900" : "text-white"
+          )}
+        >
+          AI Help
         </span>
       </button>
 
@@ -152,7 +157,7 @@ export function AIAssistantWidget() {
               prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }
             }
             transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
-            className="fixed bottom-36 right-4 z-40 flex max-h-[75vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-border bg-card shadow-2xl shadow-slate-900/15 sm:w-[380px] lg:bottom-20 lg:right-6"
+            className="clean-white-theme fixed bottom-32 right-3 z-40 flex max-h-[72vh] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-card border border-border bg-card text-foreground shadow-2xl shadow-slate-900/20 sm:w-[380px] lg:bottom-20 lg:right-6"
           >
             {/* Header: Explicit AI Identity */}
             <div className="flex items-center justify-between border-b border-border bg-elevated/90 px-4 py-3">

@@ -100,14 +100,14 @@ function MockFrameInner({ slug }: { slug: string }) {
 
   if (!game) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6 text-center text-foreground">
+      <div className="flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-slate-950 p-6 text-center text-slate-100">
         <Badge variant="danger" className="mb-3">
           Sandbox Error
         </Badge>
         <h1 className="font-display text-xl font-bold">
           Unknown Game Slug: {slug}
         </h1>
-        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+        <p className="mt-2 max-w-md text-sm text-slate-400">
           The requested presentation-layer mock title could not be resolved.
         </p>
       </div>
@@ -138,7 +138,7 @@ function MockFrameInner({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-canvas p-4 text-foreground sm:p-6">
+    <div className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-slate-950 px-3 pb-3 pt-14 text-slate-100 sm:px-6 sm:pb-5 sm:pt-14">
       {/* Subtle accent backdrop */}
       <div
         aria-hidden="true"
@@ -149,44 +149,44 @@ function MockFrameInner({ slug }: { slug: string }) {
       />
 
       {/* Top Sandbox Telemetry Bar */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card/85 px-4 py-3 backdrop-blur-md">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-800 bg-slate-900/85 px-3.5 py-2.5 backdrop-blur-md sm:px-4 sm:py-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="cyan" className="uppercase tracking-wider">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             BN911 Mock Provider Sandbox
           </Badge>
-          <span className="font-numeric text-[11px] text-muted-foreground">
-            Session: <span className="text-foreground/90">{sessionId}</span>
+          <span className="font-numeric text-[11px] text-slate-400">
+            Session: <span className="text-slate-200">{sessionId}</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-2 rounded-btn border border-border bg-elevated px-3 py-1.5 text-xs">
-          <span className="text-muted-foreground">Server Balance:</span>
-          <span className="font-numeric font-bold text-primary">
+        <div className="flex items-center gap-2 rounded-btn border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs">
+          <span className="text-slate-400">Server Balance:</span>
+          <span className="font-numeric font-bold text-emerald-400">
             {balanceBDT !== null ? formatBDT(balanceBDT) : "Syncing..."}
           </span>
         </div>
       </header>
 
       {/* Center Stage Preview */}
-      <main className="relative z-10 my-4 flex flex-1 flex-col items-center justify-center text-center">
-        <div className="max-w-lg space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-elevated/80 px-3 py-1 text-xs text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      <main className="relative z-10 my-2 flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+        <div className="max-w-lg space-y-2.5 sm:space-y-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1 text-xs text-slate-300">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             <span>{game.provider}</span>
             <span aria-hidden="true">•</span>
-            <span className="font-numeric text-foreground">
+            <span className="font-numeric text-white">
               {game.rtp.toFixed(1)}% RTP
             </span>
             <span aria-hidden="true">•</span>
             <span>{game.volatility} Volatility</span>
           </div>
 
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
             {game.title}
           </h1>
 
-          <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
             Presentation-layer sandbox simulating an isolated game-provider
             iframe. Outcomes and wallet debits/credits in production are settled
             strictly by the BN911 backend.
@@ -199,10 +199,10 @@ function MockFrameInner({ slug }: { slug: string }) {
             className={cn(
               "mx-auto inline-flex max-w-md items-center gap-2 rounded-btn border px-3.5 py-2 text-xs",
               roundFeedback.status === "settled"
-                ? "border-success/40 bg-success/10 text-success"
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                 : roundFeedback.status === "error"
-                  ? "border-danger/40 bg-danger/10 text-danger"
-                  : "border-border bg-card/80 text-muted-foreground"
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                  : "border-slate-800 bg-slate-900/80 text-slate-300"
             )}
           >
             {roundFeedback.status === "settled" ? (
@@ -216,9 +216,9 @@ function MockFrameInner({ slug }: { slug: string }) {
       </main>
 
       {/* Bottom Interactive Mock Control Bar */}
-      <footer className="relative z-10 flex flex-col items-stretch justify-between gap-3 rounded-card border border-border bg-card/90 p-3.5 backdrop-blur-md sm:flex-row sm:items-center sm:px-4">
+      <footer className="relative z-10 flex flex-col items-stretch justify-between gap-2.5 rounded-card border border-slate-800 bg-slate-900/90 p-3 backdrop-blur-md sm:flex-row sm:items-center sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             Mock Stake:
           </span>
           {stakePresets.map((preset) => {
@@ -232,8 +232,8 @@ function MockFrameInner({ slug }: { slug: string }) {
                 className={cn(
                   "font-numeric rounded-btn border px-2.5 py-1.5 text-xs font-semibold transition-colors",
                   active
-                    ? "border-primary bg-primary/15 text-primary"
-                    : "border-border bg-elevated text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
+                    : "border-slate-700 bg-slate-800 text-slate-300 hover:border-emerald-500/40 hover:text-white"
                 )}
               >
                 {formatBDT(preset, { decimals: 0 })}
@@ -274,7 +274,7 @@ export default function MockFramePage({
   return (
     <React.Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground">
+        <div className="flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-slate-950 text-sm text-slate-400">
           Initializing sandbox...
         </div>
       }

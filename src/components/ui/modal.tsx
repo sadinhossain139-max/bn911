@@ -53,7 +53,7 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? titleId : undefined}
@@ -75,7 +75,7 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             className={cn(
-              "relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-border bg-card text-foreground shadow-2xl shadow-slate-900/20",
+              "clean-white-theme relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-border bg-card text-foreground shadow-2xl shadow-slate-900/20",
               className
             )}
           >

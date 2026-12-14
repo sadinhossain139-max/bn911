@@ -11,10 +11,12 @@ import {
   LogOut,
   Menu,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Shield,
   ShieldCheck,
+  Sparkles,
   User,
   Users,
   Wallet,
@@ -22,12 +24,13 @@ import {
   Zap,
 } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WalletChip } from "@/components/wallet/WalletChip";
-import { cn } from "@/lib/utils";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
+import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 export interface TopBarProps {
@@ -38,9 +41,20 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   const router = useRouter();
   const pathname = usePathname();
 
+  const isEmeraldRoute =
+    pathname === "/" ||
+    pathname.startsWith("/promotions") ||
+    pathname.startsWith("/referral") ||
+    pathname.startsWith("/vip");
+
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const authHydrating = useAppStore((state) => state.authHydrating);
   const user = useAppStore((state) => state.user);
+  const balance = useAppStore((state) => state.balance);
+  const hideBalance = useAppStore((state) => state.hideBalance);
+  const syncBalanceFromServer = useAppStore(
+    (state) => state.syncBalanceFromServer
+  );
   const signOut = useAppStore((state) => state.signOut);
   const globalSearch = useAppStore((state) => state.globalSearch);
   const setGlobalSearch = useAppStore((state) => state.setGlobalSearch);
@@ -55,6 +69,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [avatarOpen, setAvatarOpen] = React.useState(false);
+  const [refreshingBalance, setRefreshingBalance] = React.useState(false);
 
   const notifRef = React.useRef<HTMLDivElement>(null);
   const avatarRef = React.useRef<HTMLDivElement>(null);
@@ -105,8 +120,20 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
     }
   };
 
-  const handleDepositClick = () => {
-    setDepositModalOpen(true);
+  const handleRefreshBalance = async (
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (refreshingBalance) return;
+    setRefreshingBalance(true);
+    try {
+      await syncBalanceFromServer();
+    } catch {
+      // ignore transient refresh failure
+    } finally {
+      setRefreshingBalance(false);
+    }
   };
 
   const handleSignOut = () => {
@@ -125,17 +152,29 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
     : "BN";
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full border-b border-border bg-card/95 shadow-sm backdrop-blur-md">
-      <div className="flex h-14 items-center justify-between gap-1.5 px-2.5 sm:h-16 sm:gap-2.5 sm:px-4 lg:px-6">
-        {/* Left: mobile menu + brand mark */}
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+    <header
+      className={cn(
+        "sticky top-0 z-40 w-full max-w-full border-b backdrop-blur-md",
+        isEmeraldRoute
+          ? "border-[#146E67] bg-[#0B534E]/95 text-white shadow-md shadow-black/20"
+          : "border-border bg-card/95 text-foreground shadow-sm"
+      )}
+    >
+      <div className="mx-auto flex h-[52px] max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:h-16 sm:gap-2.5 sm:px-4 lg:px-6">
+        {/* Left: Clean Hamburger Trigger + Gold Metallic BN911 Wordmark */}
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border border-border bg-secondary text-foreground transition-colors hover:border-primary/40 hover:text-primary sm:h-10 sm:w-10 lg:hidden"
+            className={cn(
+              "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn transition-colors lg:hidden",
+              isEmeraldRoute
+                ? "text-white hover:text-[#FFD15C]"
+                : "border border-border bg-secondary text-foreground hover:border-primary/40 hover:text-primary"
+            )}
           >
-            <Menu className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
 
           <Link
@@ -143,20 +182,57 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             className="group flex shrink-0 items-center gap-1.5 rounded-btn py-1 focus-visible:outline-none sm:gap-2"
             aria-label="BN911 Home"
           >
-            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-btn bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105 sm:h-9 sm:w-9">
-              <Shield className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-              <Zap
-                className="absolute h-2 w-2 fill-amber-300 text-amber-300 sm:h-2.5 sm:w-2.5"
-                aria-hidden="true"
+            <span
+              className={cn(
+                "relative hidden h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-sm transition-transform group-hover:scale-105 sm:flex sm:h-9 sm:w-9",
+                isEmeraldRoute
+                  ? "border border-[#F5B82E]/60 bg-[#042624]"
+                  : "bg-primary text-primary-foreground shadow-primary/25"
+              )}
+            >
+              <AssetImage
+                src={CUSTOM_ASSETS.SITE_LOGO}
+                alt="BN911"
+                width={36}
+                height={36}
+                eager
+                className="h-full w-full object-cover"
+                fallback={
+                  <>
+                    <Shield className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                    <Zap
+                      className="absolute h-2 w-2 fill-amber-300 text-amber-300 sm:h-2.5 sm:w-2.5"
+                      aria-hidden="true"
+                    />
+                  </>
+                }
               />
             </span>
-            <span className="font-display text-base font-bold tracking-tight text-foreground sm:text-xl">
-              BN<span className="text-primary">911</span>
+
+            <span className="flex items-center gap-1.5 font-display tracking-tight">
+              <span
+                className={cn(
+                  "text-xl font-black tracking-tight sm:text-2xl",
+                  isEmeraldRoute
+                    ? "bg-gradient-to-b from-[#FFF199] via-[#FFD15C] to-[#F59E0B] bg-clip-text text-transparent"
+                    : "text-foreground"
+                )}
+              >
+                BN<span className={isEmeraldRoute ? "" : "text-primary"}>911</span>
+              </span>
+              {isEmeraldRoute ? (
+                <>
+                  <span className="h-4 w-[1.5px] bg-white/40" aria-hidden="true" />
+                  <span className="text-xs font-extrabold tracking-widest text-[#2EE6B8] sm:text-sm">
+                    BD
+                  </span>
+                </>
+              ) : null}
             </span>
           </Link>
         </div>
 
-        {/* Center: global search */}
+        {/* Center: Desktop Global Search */}
         <form
           onSubmit={handleSearchSubmit}
           role="search"
@@ -173,7 +249,12 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               onChange={handleSearchChange}
               placeholder="গেম, প্রোভাইডার, স্লট বা ক্র্যাশ খুঁজুন..."
               aria-label="গেম ও প্রোভাইডার খুঁজুন"
-              className="bg-secondary/70 pl-9 pr-8"
+              className={cn(
+                "pl-9 pr-8",
+                isEmeraldRoute
+                  ? "border-[#126B64] bg-[#042D2B] text-white placeholder:text-[#A7D8D1]/70"
+                  : "bg-secondary/70"
+              )}
             />
             {globalSearch ? (
               <button
@@ -188,29 +269,87 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           </div>
         </form>
 
-        {/* Right: hydrating skeleton OR wallet/deposit/notifications/avatar OR auth actions */}
+        {/* Right: Hydrating OR Authenticated Avatar + Balance Pill OR Login/Register */}
         {authHydrating ? (
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" aria-label="অ্যাকাউন্ট লোড হচ্ছে">
-            <Skeleton className="h-8 w-24 rounded-btn sm:h-10 sm:w-28" />
-            <Skeleton className="h-8 w-8 rounded-btn sm:h-10 sm:w-10" />
+          <div
+            className="flex shrink-0 items-center gap-1.5"
+            aria-label="অ্যাকাউন্ট লোড হচ্ছে"
+          >
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
           </div>
         ) : isAuthenticated && user ? (
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <WalletChip />
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
+            {/* Mobile Avatar (taps straight to /profile) */}
+            <Link
+              href="/profile"
+              aria-label="My Account"
+              className={cn(
+                "inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border-2 font-display text-xs font-extrabold shadow-sm lg:hidden",
+                isEmeraldRoute
+                  ? "border-[#F5B82E] bg-gradient-to-br from-[#0E5D57] to-[#042D2B] text-[#FFD15C]"
+                  : "border-primary/30 bg-primary/15 text-primary"
+              )}
+            >
+              {initials}
+            </Link>
 
+            {/* Dark Inset Balance Pill with Mint-Teal Value & Refresh */}
+            <div
+              className={cn(
+                "inline-flex h-8 max-w-[144px] items-center gap-1.5 rounded-lg border px-2.5 sm:h-9 sm:max-w-none sm:px-3",
+                isEmeraldRoute
+                  ? "border-[#126B64] bg-[#042D2B] text-[#2EE6B8]"
+                  : "border-border bg-secondary text-foreground"
+              )}
+            >
+              <Link
+                href="/wallet"
+                aria-label="Open BDT Wallet"
+                className="flex min-w-0 items-center text-xs font-bold sm:text-sm"
+              >
+                <span
+                  className={cn(
+                    "font-numeric truncate tracking-tight",
+                    isEmeraldRoute ? "text-[#2EE6B8]" : "text-primary"
+                  )}
+                >
+                  {hideBalance ? "৳ ••••" : formatBDT(balance.availableBDT)}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleRefreshBalance}
+                aria-label="Refresh BDT balance"
+                title="Refresh balance"
+                className={cn(
+                  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded transition-colors",
+                  isEmeraldRoute
+                    ? "text-[#7AB8B0] hover:text-[#2EE6B8]"
+                    : "text-primary hover:bg-primary/10"
+                )}
+              >
+                <RefreshCw
+                  className={cn("h-3.5 w-3.5", refreshingBalance && "animate-spin")}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {/* Desktop-only Deposit Button */}
             <Button
               variant="primary"
-              size="md"
-              onClick={handleDepositClick}
+              size="sm"
+              onClick={() => setDepositModalOpen(true)}
               aria-label="ডিপোজিট করুন"
-              className="h-8 w-8 shrink-0 p-0 sm:h-10 sm:w-auto sm:px-4"
+              className="hidden h-9 shrink-0 rounded-full px-3.5 lg:inline-flex"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">ডিপোজিট</span>
+              <span>ডিপোজিট</span>
             </Button>
 
-            {/* Notification Bell Popover */}
-            <div ref={notifRef} className="relative shrink-0">
+            {/* Desktop Notification Bell */}
+            <div ref={notifRef} className="relative hidden shrink-0 lg:block">
               <button
                 type="button"
                 onClick={() => {
@@ -220,11 +359,16 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 aria-label={`নোটিফিকেশন (${unreadCount} টি অপঠিত)`}
                 aria-expanded={notifOpen}
                 aria-haspopup="true"
-                className="relative inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground sm:h-10 sm:w-10"
+                className={cn(
+                  "relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
+                  isEmeraldRoute
+                    ? "border-[#0F5E59] bg-[#0A4B47] text-[#A7D8D1] hover:border-[#F5B82E] hover:text-white"
+                    : "border-border bg-secondary text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                )}
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (
-                  <span className="font-numeric absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                  <span className="font-numeric absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -234,7 +378,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div
                   role="dialog"
                   aria-label="নোটিফিকেশন"
-                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-card shadow-xl shadow-slate-900/10"
+                  className="clean-white-theme absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-card text-foreground shadow-xl shadow-slate-900/20"
                 >
                   <div className="flex items-center justify-between border-b border-border px-4 py-3">
                     <span className="font-display text-sm font-semibold text-foreground">
@@ -295,7 +439,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               ) : null}
             </div>
 
-            {/* Avatar Menu Popover (desktop only — mobile uses Profile tab in MobileTabBar) */}
+            {/* Desktop Avatar Menu Popover */}
             <div ref={avatarRef} className="relative hidden lg:block">
               <button
                 type="button"
@@ -306,9 +450,21 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 aria-label="প্লেয়ার মেনু খুলুন"
                 aria-expanded={avatarOpen}
                 aria-haspopup="menu"
-                className="inline-flex h-10 items-center gap-2 rounded-btn border border-border bg-secondary px-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 sm:px-2.5"
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 rounded-full border px-2.5 text-sm font-semibold transition-colors",
+                  isEmeraldRoute
+                    ? "border-[#0F5E59] bg-[#0A4B47] text-white hover:border-[#F5B82E]"
+                    : "border-border bg-secondary text-foreground hover:border-primary/40"
+                )}
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 font-display text-xs font-bold text-primary">
+                <span
+                  className={cn(
+                    "flex h-6 w-6 items-center justify-center rounded-full font-display text-xs font-bold",
+                    isEmeraldRoute
+                      ? "bg-[#F5B82E] text-[#042E2C]"
+                      : "bg-primary/15 text-primary"
+                  )}
+                >
                   {initials}
                 </span>
                 <span className="hidden max-w-[96px] truncate xl:inline">
@@ -320,7 +476,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div
                   role="menu"
                   aria-label="অ্যাকাউন্ট মেনু"
-                  className="absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-border bg-card shadow-xl shadow-slate-900/10"
+                  className="clean-white-theme absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-border bg-card text-foreground shadow-xl shadow-slate-900/20"
                 >
                   <div className="border-b border-border px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2">
@@ -345,7 +501,16 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                       className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                     >
                       <User className="h-4 w-4 text-primary" aria-hidden="true" />
-                      আমার প্রোফাইল
+                      Member Center
+                    </Link>
+                    <Link
+                      href="/rewards"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                      <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                      My Rewards
                     </Link>
                     {user.isAdmin ? (
                       <Link
@@ -428,15 +593,27 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           </div>
         ) : (
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link href="/auth/login">
-              <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs sm:h-10 sm:px-4 sm:text-sm">
-                লগইন
-              </Button>
+            <Link
+              href="/auth/login"
+              className={cn(
+                "inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-4 sm:text-sm",
+                isEmeraldRoute
+                  ? "border-[#0F5E59] bg-[#0A4B47] text-white hover:border-[#F5B82E]"
+                  : "border-border bg-secondary text-foreground hover:bg-muted"
+              )}
+            >
+              Login
             </Link>
-            <Link href="/auth/register">
-              <Button variant="primary" size="sm" className="h-8 px-2.5 text-xs sm:h-10 sm:px-4 sm:text-sm">
-                সাইন আপ
-              </Button>
+            <Link
+              href="/auth/register"
+              className={cn(
+                "inline-flex h-8 items-center justify-center rounded-full px-3 text-xs font-extrabold shadow-sm transition-transform active:scale-95 sm:h-9 sm:px-4 sm:text-sm",
+                isEmeraldRoute
+                  ? "bg-gradient-to-r from-[#F5B82E] to-[#FFD15C] text-[#042E2C] hover:brightness-105"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90"
+              )}
+            >
+              Register
             </Link>
           </div>
         )}

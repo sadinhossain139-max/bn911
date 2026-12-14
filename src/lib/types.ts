@@ -179,11 +179,17 @@ export interface VipTier {
 
 export type KycStatus = "unverified" | "pending" | "verified";
 
+export interface CaptchaChallenge {
+  captchaId: string;
+  imageDataUrl: string;
+  expiresInSeconds: number;
+}
+
 export interface UserProfile {
   id: string;
   username: string;
   displayName: string;
-  email: string;
+  email: string | null;
   phone: string;
   vipTier: VipTierName;
   vipProgressPercent: number;
@@ -339,7 +345,7 @@ export interface AdminUser {
   id: string;
   username: string;
   displayName: string;
-  email: string;
+  email: string | null;
   phone: string;
   vipTier: VipTierName;
   kycStatus: KycStatus;

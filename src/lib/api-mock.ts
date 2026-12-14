@@ -13,12 +13,14 @@ import {
   MOCK_PROVIDERS,
   MOCK_VIP_TIERS,
 } from "./mock-data";
+import type { RegisterPayload } from "./api-client";
 import type {
   AdminOverview,
   AdminTransaction,
   AdminUser,
   BetHistoryItem,
   BetHistoryResponse,
+  CaptchaChallenge,
   CrashBet,
   CrashRound,
   Game,
@@ -1162,7 +1164,7 @@ export async function getAdminUsers(params?: {
         (u) =>
           u.username.toLowerCase().includes(q) ||
           u.phone.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q)
+          (u.email ?? "").toLowerCase().includes(q)
       )
     : baseUsers;
 
@@ -1287,4 +1289,137 @@ export async function getBetHistory(params?: {
     totalWageredBDT: bets.reduce((acc, item) => acc + item.amountBDT, 0),
     totalWonBDT: wins.reduce((acc, item) => acc + item.amountBDT, 0),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Mock CAPTCHA & Phone-Only Registration
+// ---------------------------------------------------------------------------
+
+const MOCK_CAPTCHA_TTL_MS = 300_000;
+const MOCK_CAPTCHA_DIGITS = "23456789";
+const MOCK_CAPTCHA_COLORS = ["#F8FAFC", "#FDE047", "#38BDF8", "#34D399", "#FB923C"];
+const mockCaptchaStore = new Map<string, { code: string; expiresAt: number }>();
+
+function encodeBase64Utf8(input: string): string {
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(input, "utf-8").toString("base64");
+  }
+  const bytes = new TextEncoder().encode(input);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function buildMockCaptchaSvg(code: string): string {
+  const width = 160;
+  const height = 52;
+  const curves = Array.from({ length: 4 }, (_, idx) => {
+    const x1 = 8 + idx * 8;
+    const y1 = 10 + ((idx * 11) % 30);
+    const cx = 55 + idx * 14;
+    const cy = idx % 2 === 0 ? 8 : 44;
+    const x2 = 132 + idx * 5;
+    const y2 = 14 + ((idx * 13) % 28);
+    const stroke = MOCK_CAPTCHA_COLORS[(idx + 2) % MOCK_CAPTCHA_COLORS.length];
+    return `<path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="1.4" stroke-opacity="0.34" stroke-linecap="round"/>`;
+  }).join("");
+
+  const digits = code
+    .split("")
+    .map((digit, idx) => {
+      const tx = 28 + idx * 32 + ((idx % 2 === 0 ? 1 : -1) * 2);
+      const ty = 34 + (idx % 2 === 0 ? -2 : 2);
+      const rot = idx % 2 === 0 ? -10 : 11;
+      const color = MOCK_CAPTCHA_COLORS[(idx + digit.charCodeAt(0)) % MOCK_CAPTCHA_COLORS.length];
+      return `<text x="0" y="0" text-anchor="middle" transform="translate(${tx} ${ty}) rotate(${rot})" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="800" fill="${color}">${digit}</text>`;
+    })
+    .join("");
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Verification code">` +
+    '<defs><linearGradient id="bn911-mock-cap" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0B1220"/><stop offset="100%" stop-color="#17253B"/></linearGradient></defs>' +
+    `<rect width="${width}" height="${height}" rx="8" fill="url(#bn911-mock-cap)" stroke="#334155" stroke-width="1"/>` +
+    curves +
+    digits +
+    "</svg>"
+  );
+}
+
+export async function getCaptcha(): Promise<CaptchaChallenge> {
+  await simulateLatency(90, 180);
+  const code = Array.from({ length: 4 }, () => {
+    const idx = Math.floor(Math.random() * MOCK_CAPTCHA_DIGITS.length);
+    return MOCK_CAPTCHA_DIGITS[idx];
+  }).join("");
+
+  const captchaId = `mock-cap-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  mockCaptchaStore.set(captchaId, {
+    code,
+    expiresAt: Date.now() + MOCK_CAPTCHA_TTL_MS,
+  });
+
+  const svg = buildMockCaptchaSvg(code);
+  return {
+    captchaId,
+    imageDataUrl: `data:image/svg+xml;base64,${encodeBase64Utf8(svg)}`,
+    expiresInSeconds: 300,
+  };
+}
+
+export async function mockRegister(
+  payload: RegisterPayload
+): Promise<UserProfile> {
+  await simulateLatency(180, 320);
+
+  const capId = payload.captchaId?.trim() ?? "";
+  const capAns = payload.captchaAnswer?.trim() ?? "";
+  const stored = capId ? mockCaptchaStore.get(capId) : undefined;
+  if (capId) {
+    mockCaptchaStore.delete(capId);
+  }
+  if (!stored || Date.now() > stored.expiresAt || stored.code !== capAns) {
+    throw new Error("রোবট ভেরিফিকেশন কোড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।");
+  }
+
+  const cleanedPhone = payload.phone.replace(/[\s\-()]+/g, "");
+  const match = /^(?:\+?880|0)?(1[3-9]\d{8})$/.exec(cleanedPhone);
+  if (!match) {
+    throw new Error("সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678)।");
+  }
+  if (payload.password.length < 6) {
+    throw new Error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+  }
+  if (
+    payload.confirmPassword !== undefined &&
+    payload.confirmPassword !== payload.password
+  ) {
+    throw new Error("পাসওয়ার্ড দুটি মেলেনি।");
+  }
+  if (!payload.isAdultConfirmed) {
+    throw new Error("অ্যাকাউন্ট খুলতে আপনার বয়স কমপক্ষে ১৮ বছর হতে হবে।");
+  }
+
+  const accountNumber = `911${Math.floor(10000 + Math.random() * 90000)}`;
+  const username = payload.username?.trim() || `BN${accountNumber}`;
+  const displayName =
+    payload.displayName?.trim() || `Player ${accountNumber.slice(-4)}`;
+
+  mockProfileState = {
+    ...DEFAULT_DEMO_USER,
+    id: `usr_${accountNumber}`,
+    username,
+    displayName,
+    email: payload.email?.trim() ? payload.email.trim().toLowerCase() : null,
+    phone: `+880${match[1]}`,
+    isAgeVerified: true,
+    isAdmin: true,
+    referralCode: `BN${accountNumber.slice(-6)}`,
+    accountNumber,
+    hasWithdrawPassword: false,
+    joinedAt: new Date().toISOString(),
+  };
+
+  return { ...mockProfileState };
 }

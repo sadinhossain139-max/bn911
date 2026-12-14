@@ -54,7 +54,7 @@ export default function RootLayout({
       className={`${notoSansBengali.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased scrollbar-thin">
+      <body className="min-h-[100dvh] w-full overflow-x-clip bg-background font-sans text-foreground antialiased scrollbar-thin">
         {children}
       </body>
     </html>

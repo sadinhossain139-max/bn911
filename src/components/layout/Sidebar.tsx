@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Spade,
+  Sparkles,
   Trophy,
   Tv,
   User,
@@ -61,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "রিওয়ার্ড ও ওয়ালেট",
     items: [
       { label: "ওয়ালেট", href: "/wallet", icon: Wallet },
+      { label: "মাই রিওয়ার্ডস", href: "/rewards", icon: Sparkles, accent: "gold" },
       { label: "প্রমোশন", href: "/promotions", icon: Gift },
       { label: "রেফারেল", href: "/referral", icon: Users },
       { label: "ভিআইপি ক্লাব", href: "/vip", icon: Crown, accent: "gold" },
@@ -147,14 +149,14 @@ function SidebarNavContent({ collapsed }: { collapsed: boolean }) {
                     collapsed && "justify-center px-0",
                     active
                       ? item.accent === "gold"
-                        ? "bg-amber-50 text-gold ring-1 ring-inset ring-amber-300"
+                        ? "bg-gold/15 text-gold ring-1 ring-inset ring-gold/40"
                         : item.accent === "calm"
                           ? "bg-secondary text-foreground ring-1 ring-inset ring-border"
-                          : "bg-primary/10 text-primary ring-1 ring-inset ring-primary/30"
+                          : "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
                       : item.accent === "gold"
-                        ? "text-gold hover:bg-amber-50"
+                        ? "text-gold hover:bg-gold/10"
                         : item.accent === "admin"
-                          ? "text-emerald-700 hover:bg-emerald-50"
+                          ? "text-primary hover:bg-primary/10"
                           : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   )}
                 >
@@ -162,8 +164,8 @@ function SidebarNavContent({ collapsed }: { collapsed: boolean }) {
                     className={cn(
                       "h-4 w-4 shrink-0 transition-colors",
                       item.accent === "gold" && "text-gold",
-                      item.accent === "calm" && !active && "text-teal-600",
-                      item.accent === "admin" && "text-emerald-700"
+                      item.accent === "calm" && !active && "text-teal-500",
+                      item.accent === "admin" && "text-primary"
                     )}
                     aria-hidden="true"
                   />

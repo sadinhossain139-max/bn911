@@ -3,6 +3,7 @@ import type {
   AdminTransaction,
   AdminUser,
   BetHistoryResponse,
+  CaptchaChallenge,
   CrashBet,
   CrashRound,
   Game,
@@ -195,6 +196,23 @@ export interface LiveAuthResponse {
 // Auth
 // ---------------------------------------------------------------------------
 
+export interface RegisterPayload {
+  phone: string;
+  password: string;
+  confirmPassword?: string;
+  isAdultConfirmed: boolean;
+  captchaId?: string;
+  captchaAnswer?: string;
+  referralCode?: string;
+  username?: string;
+  email?: string;
+  displayName?: string;
+}
+
+export async function liveGetCaptcha(): Promise<CaptchaChallenge> {
+  return apiRequest<CaptchaChallenge>("/api/v1/auth/captcha");
+}
+
 export async function liveLogin(payload: {
   identifier: string;
   password: string;
@@ -212,25 +230,24 @@ export async function liveLogin(payload: {
   return res;
 }
 
-export async function liveRegister(payload: {
-  username: string;
-  email: string;
-  phone: string;
-  password: string;
-  isAgeVerified: boolean;
-  acceptedTerms: boolean;
-  referralCode?: string;
-}): Promise<LiveAuthResponse> {
+export async function liveRegister(
+  payload: RegisterPayload
+): Promise<LiveAuthResponse> {
   const res = await apiRequest<LiveAuthResponse>("/api/v1/auth/register", {
     method: "POST",
     body: {
-      username: payload.username,
-      email: payload.email,
       phone: payload.phone,
       password: payload.password,
-      is_age_verified: payload.isAgeVerified,
-      accepted_terms: payload.acceptedTerms,
-      referral_code: payload.referralCode || undefined,
+      confirmPassword: payload.confirmPassword,
+      isAdultConfirmed: payload.isAdultConfirmed,
+      is_age_verified: payload.isAdultConfirmed,
+      accepted_terms: true,
+      captchaId: payload.captchaId,
+      captchaAnswer: payload.captchaAnswer,
+      referralCode: payload.referralCode || undefined,
+      username: payload.username || undefined,
+      email: payload.email || undefined,
+      displayName: payload.displayName || undefined,
     },
   });
   storeAuthTokens(res.access_token, res.refresh_token);

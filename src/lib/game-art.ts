@@ -136,37 +136,53 @@ export function getGameFallbackArtwork(
   const safeCategory = escapeXml(palette.label);
   const emblem = getCategoryEmblemSvg(game.category, accent);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="400" height="250">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${palette.bgFrom}"/>
       <stop offset="55%" stop-color="${palette.bgMid}"/>
       <stop offset="100%" stop-color="${palette.bgTo}"/>
     </linearGradient>
-    <radialGradient id="spot" cx="80%" cy="22%" r="68%">
-      <stop offset="0%" stop-color="${accent}" stop-opacity="0.48"/>
-      <stop offset="60%" stop-color="${accent}" stop-opacity="0.12"/>
+    <radialGradient id="spot" cx="52%" cy="35%" r="64%">
+      <stop offset="0%" stop-color="${accent}" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="${accent}" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="goldGlow" cx="50%" cy="76%" r="55%">
+      <stop offset="0%" stop-color="#F5B82E" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F5B82E" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="pill" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="${accent}" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.95"/>
+      <stop offset="0%" stop-color="#F5B82E"/>
+      <stop offset="100%" stop-color="#FFD15C"/>
+    </linearGradient>
+    <linearGradient id="vignette" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#031B1A" stop-opacity="0"/>
+      <stop offset="55%" stop-color="#031B1A" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#021413" stop-opacity="0.94"/>
     </linearGradient>
   </defs>
-  <rect width="400" height="250" fill="url(#bg)"/>
-  <rect width="400" height="250" fill="url(#spot)"/>
-  <g opacity="0.12" stroke="#FFFFFF" stroke-width="1">
-    <line x1="0" y1="62" x2="400" y2="62"/>
-    <line x1="0" y1="125" x2="400" y2="125"/>
-    <line x1="0" y1="188" x2="400" y2="188"/>
+  <rect width="300" height="400" fill="url(#bg)"/>
+  <rect width="300" height="400" fill="url(#spot)"/>
+  <rect width="300" height="400" fill="url(#goldGlow)"/>
+  <g opacity="0.11" stroke="#FFD15C" stroke-width="1">
+    <circle cx="150" cy="148" r="98" fill="none"/>
+    <circle cx="150" cy="148" r="134" fill="none" stroke-dasharray="4 6"/>
+    <line x1="0" y1="88" x2="300" y2="88"/>
+    <line x1="0" y1="220" x2="300" y2="220"/>
   </g>
-  ${emblem}
-  <rect x="22" y="24" width="54" height="54" rx="14" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-opacity="0.85" stroke-width="1.8"/>
-  <text x="49" y="59" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900" letter-spacing="0.5">${monogram}</text>
-  <rect x="22" y="138" width="92" height="22" rx="11" fill="url(#pill)"/>
-  <text x="68" y="152.5" text-anchor="middle" fill="#0F172A" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.9">${safeCategory}</text>
-  <text x="22" y="194" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="900" letter-spacing="-0.3">${safeTitle}</text>
-  <text x="22" y="220" fill="#CBD5E1" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2">${safeProvider}</text>
+  <rect x="10" y="10" width="280" height="380" rx="18" fill="none" stroke="#FFD15C" stroke-opacity="0.22" stroke-width="1.2"/>
+  <g transform="translate(-145, 58) scale(1.02)" opacity="0.88">
+    ${emblem}
+  </g>
+  <rect x="104" y="104" width="92" height="92" rx="26" fill="#042624" fill-opacity="0.78" stroke="#FFD15C" stroke-opacity="0.72" stroke-width="2"/>
+  <rect x="110" y="110" width="80" height="80" rx="20" fill="${accent}" fill-opacity="0.2"/>
+  <text x="150" y="162" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="900" letter-spacing="1">${monogram}</text>
+  <rect x="92" y="218" width="116" height="22" rx="11" fill="url(#pill)"/>
+  <text x="150" y="232.5" text-anchor="middle" fill="#042624" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="900" letter-spacing="1">${safeCategory}</text>
+  <text x="150" y="264" text-anchor="middle" fill="#FFD15C" fill-opacity="0.85" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="800" letter-spacing="1.4">${safeProvider}</text>
+  <rect width="300" height="400" fill="url(#vignette)"/>
+  <text x="150" y="294" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.16" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" letter-spacing="0.4">${safeTitle}</text>
 </svg>`;
 
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;

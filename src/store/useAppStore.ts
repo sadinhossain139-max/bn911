@@ -27,8 +27,9 @@ import type {
 export interface SignInPayload {
   username?: string;
   displayName?: string;
-  email?: string;
+  email?: string | null;
   phone?: string;
+  accountNumber?: string;
   kycStatus?: KycStatus;
   isAgeVerified?: boolean;
 }
@@ -75,6 +76,12 @@ export interface AppStoreState extends PersistedPreferences {
   // Global Overlays & Signals
   depositModalOpen: boolean;
   setDepositModalOpen: (open: boolean) => void;
+  withdrawModalOpen: boolean;
+  setWithdrawModalOpen: (open: boolean) => void;
+  appDownloadModalOpen: boolean;
+  setAppDownloadModalOpen: (open: boolean) => void;
+  luckyWheelOpen: boolean;
+  setLuckyWheelOpen: (open: boolean) => void;
   aiWidgetOpen: boolean;
   setAiWidgetOpen: (open: boolean) => void;
   noticeBoardOpen: boolean;
@@ -112,7 +119,14 @@ export const useAppStore = create<AppStoreState>()(
             hasWithdrawPassword: false,
           },
       signIn: (payload) => {
-        if (!payload || (!payload.username && !payload.email && !payload.displayName)) {
+        if (
+          !payload ||
+          (!payload.username &&
+            !payload.email &&
+            !payload.displayName &&
+            !payload.phone &&
+            !payload.accountNumber)
+        ) {
           set({
             isAuthenticated: true,
             user: {
@@ -127,10 +141,12 @@ export const useAppStore = create<AppStoreState>()(
         }
 
         const now = new Date().toISOString();
+        const accountNumber = payload.accountNumber?.trim() || "91148291";
         const username =
           payload.username?.trim() ||
           payload.email?.split("@")[0]?.trim() ||
-          DEFAULT_DEMO_USER.username;
+          (payload.accountNumber ? `BN${accountNumber}` : "") ||
+          `BN${accountNumber}`;
 
         set({
           isAuthenticated: true,
@@ -138,11 +154,15 @@ export const useAppStore = create<AppStoreState>()(
             ...DEFAULT_DEMO_USER,
             isAdmin: !IS_LIVE_API,
             referralCode: "BN911PRO",
-            accountNumber: "91148291",
+            accountNumber,
             hasWithdrawPassword: false,
             username,
-            displayName: payload.displayName?.trim() || username,
-            email: payload.email?.trim() || DEFAULT_DEMO_USER.email,
+            displayName:
+              payload.displayName?.trim() ||
+              (payload.username?.trim()
+                ? payload.username.trim()
+                : `Player ${accountNumber.slice(-4)}`),
+            email: payload.email === undefined ? null : payload.email,
             phone: payload.phone?.trim() || DEFAULT_DEMO_USER.phone,
             kycStatus: payload.kycStatus ?? DEFAULT_DEMO_USER.kycStatus,
             isAgeVerified:
@@ -166,6 +186,7 @@ export const useAppStore = create<AppStoreState>()(
           balance: { ...ZERO_BALANCE },
           notifications: [],
           depositModalOpen: false,
+          withdrawModalOpen: false,
         });
       },
       setKycStatus: (kycStatus) =>
@@ -213,6 +234,12 @@ export const useAppStore = create<AppStoreState>()(
       // Global Overlays & Signals
       depositModalOpen: false,
       setDepositModalOpen: (open) => set({ depositModalOpen: open }),
+      withdrawModalOpen: false,
+      setWithdrawModalOpen: (open) => set({ withdrawModalOpen: open }),
+      appDownloadModalOpen: false,
+      setAppDownloadModalOpen: (open) => set({ appDownloadModalOpen: open }),
+      luckyWheelOpen: false,
+      setLuckyWheelOpen: (open) => set({ luckyWheelOpen: open }),
       aiWidgetOpen: false,
       setAiWidgetOpen: (open) => set({ aiWidgetOpen: open }),
       noticeBoardOpen: false,

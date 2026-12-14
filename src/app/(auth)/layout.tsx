@@ -11,11 +11,11 @@ export default function AuthLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
-      {/* Subtle radial cyan backdrop accent */}
+    <div className="clean-white-theme relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-background text-foreground">
+      {/* Subtle radial emerald backdrop accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,229,255,0.09),transparent_55%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(5,150,105,0.06),transparent_55%)]"
       />
 
       {/* Minimal auth header */}

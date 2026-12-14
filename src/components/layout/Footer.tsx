@@ -18,7 +18,7 @@ export function Footer() {
               ১৮+
             </Badge>
             <Badge variant="muted" className="gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               দায়িত্বশীল গেমিং
             </Badge>
           </div>

@@ -2,18 +2,31 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-
 import { Skeleton } from "@/components/ui/skeleton";
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+} from "lucide-react";
+
 import { getHeroBanners } from "@/lib/api";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import type { HeroBanner } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const FALLBACK_GRADIENTS = [
-  "from-emerald-700 via-emerald-600 to-teal-700",
-  "from-slate-900 via-emerald-900 to-slate-800",
-  "from-amber-600 via-amber-500 to-emerald-700",
+  "from-[#052D2B] via-[#0A4B47] to-[#0E5E59]",
+  "from-[#042624] via-[#083B38] to-[#8C5F11]",
+  "from-[#0A4B47] via-[#0E5E59] to-[#B67E16]",
 ];
+
+function isPlaceholderBannerUrl(url: string | undefined | null): boolean {
+  if (!url) return true;
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  return trimmed.startsWith("/assets/banners/");
+}
 
 export function HeroImageSlider() {
   const [banners, setBanners] = React.useState<HeroBanner[]>([]);
@@ -79,7 +92,7 @@ export function HeroImageSlider() {
 
   if (loading) {
     return (
-      <Skeleton className="aspect-[2/1] w-full rounded-card sm:aspect-[21/9]" />
+      <Skeleton className="aspect-[16/9] w-full rounded-2xl bg-[#0A4B47] sm:aspect-[21/9]" />
     );
   }
 
@@ -87,9 +100,16 @@ export function HeroImageSlider() {
     return null;
   }
 
-  const current = banners[activeIndex % banners.length];
-  const imgFailed = Boolean(failedImages[current.id]);
-  const fallbackBg = FALLBACK_GRADIENTS[activeIndex % FALLBACK_GRADIENTS.length];
+  const safeIdx = activeIndex % banners.length;
+  const current = banners[safeIdx];
+  const presetBannerUrl =
+    CUSTOM_ASSETS.HERO_BANNERS[safeIdx % CUSTOM_ASSETS.HERO_BANNERS.length];
+
+  const hasCustomRemoteUrl =
+    !isPlaceholderBannerUrl(current.imageUrl) && !failedImages[current.id];
+  const resolvedSrc = hasCustomRemoteUrl ? current.imageUrl : presetBannerUrl;
+  const localBannerFailed = Boolean(failedImages[`local-${safeIdx}`]);
+  const fallbackBg = FALLBACK_GRADIENTS[safeIdx % FALLBACK_GRADIENTS.length];
 
   return (
     <section
@@ -99,20 +119,24 @@ export function HeroImageSlider() {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative overflow-hidden rounded-card border border-border bg-card shadow-sm"
+      className="relative overflow-hidden rounded-2xl border border-[#126861]/70 bg-[#042726] shadow-md"
     >
       <Link
         href={current.ctaHref || "/promotions"}
-        className="group relative block aspect-[2/1] w-full overflow-hidden sm:aspect-[21/9]"
+        className="group relative block aspect-[16/9] w-full overflow-hidden sm:aspect-[21/9]"
       >
-        {!imgFailed && current.imageUrl ? (
+        {!localBannerFailed && resolvedSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={current.imageUrl}
+            src={resolvedSrc}
             alt={current.title}
-            onError={() =>
-              setFailedImages((prev) => ({ ...prev, [current.id]: true }))
-            }
+            onError={() => {
+              if (hasCustomRemoteUrl) {
+                setFailedImages((prev) => ({ ...prev, [current.id]: true }));
+              } else {
+                setFailedImages((prev) => ({ ...prev, [`local-${safeIdx}`]: true }));
+              }
+            }}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />
         ) : (
@@ -139,9 +163,9 @@ export function HeroImageSlider() {
           </div>
         )}
 
-        {/* Legibility caption overlay when real image loads */}
-        {!imgFailed && current.imageUrl ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent p-4 text-white sm:p-6">
+        {/* Only render dark text caption when showing an external CMS image; local BN911 banners contain built-in art & typography */}
+        {hasCustomRemoteUrl && !localBannerFailed ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent p-4 pb-7 text-white sm:p-6">
             <h2 className="font-display text-base font-bold leading-snug text-white sm:text-2xl">
               {current.title}
             </h2>
@@ -151,10 +175,15 @@ export function HeroImageSlider() {
               </p>
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/45 to-transparent"
+          />
+        )}
       </Link>
 
-      {/* Desktop prev/next arrows */}
+      {/* Desktop prev/next arrows & centered bottom dots */}
       {banners.length > 1 ? (
         <>
           <button
@@ -180,20 +209,20 @@ export function HeroImageSlider() {
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          {/* Slide indicator dots */}
-          <div className="absolute bottom-2.5 right-3.5 z-10 flex items-center gap-1.5">
+          {/* Centered indicator dots */}
+          <div className="absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5">
             {banners.map((b, idx) => (
               <button
                 key={b.id}
                 type="button"
                 onClick={() => goTo(idx)}
                 aria-label={`Slide ${idx + 1}: ${b.title}`}
-                aria-current={idx === activeIndex}
+                aria-current={idx === safeIdx}
                 className={cn(
-                  "h-2 rounded-full transition-all",
-                  idx === activeIndex
-                    ? "w-6 bg-white shadow"
-                    : "w-2 bg-white/55 hover:bg-white/85"
+                  "rounded-full transition-all",
+                  idx === safeIdx
+                    ? "h-2.5 w-2.5 bg-white shadow"
+                    : "h-2 w-2 bg-white/45 hover:bg-white/80"
                 )}
               />
             ))}

@@ -1,10 +1,12 @@
 import * as live from "./api-client";
+import type { RegisterPayload } from "./api-client";
 import * as mock from "./api-mock";
 import type {
   AdminOverview,
   AdminTransaction,
   AdminUser,
   BetHistoryResponse,
+  CaptchaChallenge,
   CrashBet,
   CrashRound,
   Game,
@@ -39,11 +41,17 @@ import type {
  */
 export const IS_LIVE_API = process.env.NEXT_PUBLIC_API_MODE === "live";
 
+export type { RegisterPayload } from "./api-client";
+
 export {
   clearAuthTokens,
   getLiveCrashStreamUrl as getCrashStreamUrl,
   getStoredAccessToken,
 } from "./api-client";
+
+export async function getCaptcha(): Promise<CaptchaChallenge> {
+  return IS_LIVE_API ? live.liveGetCaptcha() : mock.getCaptcha();
+}
 
 export async function login(payload: {
   identifier: string;
@@ -57,20 +65,14 @@ export async function login(payload: {
   return null;
 }
 
-export async function register(payload: {
-  username: string;
-  email: string;
-  phone: string;
-  password: string;
-  isAgeVerified: boolean;
-  acceptedTerms: boolean;
-  referralCode?: string;
-}): Promise<UserProfile | null> {
+export async function register(
+  payload: RegisterPayload
+): Promise<UserProfile> {
   if (IS_LIVE_API) {
     const res = await live.liveRegister(payload);
     return res.user;
   }
-  return null;
+  return mock.mockRegister(payload);
 }
 
 export async function logout(): Promise<void> {

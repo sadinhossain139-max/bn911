@@ -1047,7 +1047,7 @@ export default function AdminPanelPage() {
                             ) : null}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            {u.email}
+                            {u.email || "—"}
                           </p>
                         </td>
                         <td className="font-numeric py-3 pr-3 text-xs text-muted-foreground">

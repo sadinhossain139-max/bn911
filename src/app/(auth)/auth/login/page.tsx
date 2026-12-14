@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,16 +27,17 @@ interface LoginErrors {
 function validateIdentifier(raw: string): string | undefined {
   const value = raw.trim();
   if (!value) {
-    return "আপনার ইউজারনেম, ইমেইল বা বাংলাদেশি মোবাইল নম্বর লিখুন।";
+    return "আপনার মোবাইল নম্বর (017XXXXXXXX) বা ইউজার আইডি লিখুন।";
   }
 
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  const normalizedPhone = value.replace(/[\s-]/g, "");
-  const isBdMobile = /^(\+?880)?0?1[3-9]\d{8}$/.test(normalizedPhone);
+  const normalizedPhone = value.replace(/[\s\-()]+/g, "");
+  const isBdMobile = /^(?:\+?880|0)?1[3-9]\d{8}$/.test(normalizedPhone);
+  const isAccountNumber = /^\d{6,16}$/.test(value);
   const isUsername = /^[a-zA-Z0-9_]{3,24}$/.test(value);
 
-  if (!isEmail && !isBdMobile && !isUsername) {
-    return "সঠিক ইউজারনেম (৩+ অক্ষর), ইমেইল বা 01XXXXXXXXX মোবাইল নম্বর দিন।";
+  if (!isEmail && !isBdMobile && !isAccountNumber && !isUsername) {
+    return "সঠিক মোবাইল নম্বর (017XXXXXXXX), ইউজার আইডি (911XXXXX), বা ইউজারনেম দিন।";
   }
   return undefined;
 }
@@ -119,14 +120,18 @@ export default function LoginPage() {
     await new Promise((resolve) => setTimeout(resolve, 400));
 
     const isEmail = trimmed.includes("@");
-    const isPhone = /^(\+?880)?0?1[3-9]\d{8}$/.test(trimmed.replace(/[\s-]/g, ""));
+    const cleanedPhone = trimmed.replace(/[\s\-()]+/g, "");
+    const phoneMatch = /^(?:\+?880|0)?(1[3-9]\d{8})$/.exec(cleanedPhone);
+    const isAccountNumber = /^\d{6,16}$/.test(trimmed);
 
     signIn(
       isEmail
         ? { email: trimmed }
-        : isPhone
-          ? { phone: trimmed }
-          : { username: trimmed }
+        : phoneMatch
+          ? { phone: `+880${phoneMatch[1]}` }
+          : isAccountNumber
+            ? { accountNumber: trimmed }
+            : { username: trimmed }
     );
 
     toast({
@@ -144,22 +149,23 @@ export default function LoginPage() {
       <CardHeader className="space-y-1.5 pb-4">
         <CardTitle className="text-2xl">BN911-এ লগইন করুন</CardTitle>
         <CardDescription>
-          আপনার BDT ওয়ালেট, ক্যাসিনো লবি এবং লাইভ ক্র্যাশ রাউন্ডে প্রবেশ করুন।
+          আপনার মোবাইল নম্বর বা ইউজার আইডি দিয়ে BDT ওয়ালেট ও ক্যাসিনো লবিতে
+          প্রবেশ করুন।
         </CardDescription>
       </CardHeader>
 
       <CardContent>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {/* Identifier */}
+          {/* Identifier (Phone-First) */}
           <div className="space-y-1.5">
             <label
               htmlFor="login-identifier"
               className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              ইউজারনেম, ইমেইল বা মোবাইল নম্বর
+              মোবাইল নম্বর বা ইউজার আইডি
             </label>
             <div className="relative">
-              <User
+              <Phone
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -168,7 +174,7 @@ export default function LoginPage() {
                 name="identifier"
                 type="text"
                 autoComplete="username"
-                placeholder="rafiq_bd911 অথবা 01712348842"
+                placeholder="017XXXXXXXX / 911XXXXX"
                 value={identifier}
                 onChange={(e) => {
                   setIdentifier(e.target.value);

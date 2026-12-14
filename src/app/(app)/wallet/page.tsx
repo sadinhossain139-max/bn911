@@ -152,13 +152,18 @@ function WalletContent() {
   const [loadingTx, setLoadingTx] = React.useState(true);
   const [ledgerVersion, setLedgerVersion] = React.useState(0);
 
-  // Handle ?tab=deposit or ?tab=withdraw deep links cleanly
+  // Handle ?tab=deposit / ?tab=withdraw and ?type=deposit / ?type=withdraw deep links cleanly
   React.useEffect(() => {
     const tab = searchParams.get("tab");
+    const typeParam = searchParams.get("type");
     if (tab === "deposit") {
       setDepositModalOpen(true);
     } else if (tab === "withdraw") {
       setWithdrawOpen(true);
+    }
+    if (typeParam === "deposit" || typeParam === "withdraw") {
+      setTypeFilter(typeParam);
+      setPage(1);
     }
   }, [searchParams, setDepositModalOpen]);
 
