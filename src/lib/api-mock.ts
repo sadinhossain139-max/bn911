@@ -1,4 +1,5 @@
 import {
+  DEFAULT_DEMO_USER,
   INITIAL_JACKPOT_POOL_BDT,
   INITIAL_RG_SETTINGS,
   INITIAL_TRANSACTIONS,
@@ -16,6 +17,8 @@ import type {
   AdminOverview,
   AdminTransaction,
   AdminUser,
+  BetHistoryItem,
+  BetHistoryResponse,
   CrashBet,
   CrashRound,
   Game,
@@ -37,6 +40,7 @@ import type {
   Transaction,
   TransactionStatus,
   TransactionType,
+  UserProfile,
   VipTier,
   WalletBalance,
 } from "./types";
@@ -393,10 +397,20 @@ export async function createWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
   accountRef: string;
+  withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   await simulateLatency(220, 400);
 
-  const { amountBDT, method, accountRef } = payload;
+  const { amountBDT, method, accountRef, withdrawPassword } = payload;
+
+  if (!mockWithdrawPassword) {
+    throw new Error(
+      "WITHDRAW_PASSWORD_NOT_SET: Please set your withdrawal password first."
+    );
+  }
+  if (!withdrawPassword || withdrawPassword.trim() !== mockWithdrawPassword) {
+    throw new Error("Incorrect withdrawal password.");
+  }
 
   if (!Number.isFinite(amountBDT) || amountBDT < 500) {
     throw new Error("Minimum withdrawal amount is ৳500.00.");
@@ -1158,5 +1172,119 @@ export async function getAdminUsers(params?: {
     page: 1,
     pageSize: params?.pageSize ?? 20,
     totalPages: 1,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Mock Profile, Withdrawal Password & Bet History
+// ---------------------------------------------------------------------------
+
+let mockWithdrawPassword: string | null = null;
+let mockProfileState: UserProfile = {
+  ...DEFAULT_DEMO_USER,
+  isAdmin: true,
+  referralCode: "BN911PRO",
+  accountNumber: "91148291",
+  hasWithdrawPassword: false,
+};
+
+export async function updateProfile(payload: {
+  displayName?: string;
+  email?: string;
+}): Promise<UserProfile> {
+  await simulateLatency(160, 260);
+  if (payload.displayName !== undefined) {
+    const trimmed = payload.displayName.trim();
+    if (trimmed.length < 2) {
+      throw new Error("Display name must be at least 2 characters.");
+    }
+    mockProfileState = { ...mockProfileState, displayName: trimmed };
+  }
+  if (payload.email !== undefined) {
+    const normalized = payload.email.trim().toLowerCase();
+    if (!normalized.includes("@")) {
+      throw new Error("Enter a valid email address.");
+    }
+    mockProfileState = { ...mockProfileState, email: normalized };
+  }
+  return { ...mockProfileState };
+}
+
+export async function setWithdrawPassword(payload: {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ hasWithdrawPassword: boolean; message: string }> {
+  await simulateLatency(160, 260);
+  const next = payload.newPassword.trim();
+  const confirm = payload.confirmPassword.trim();
+  if (next.length < 4 || next.length > 20) {
+    throw new Error("Withdrawal password must be between 4 and 20 characters.");
+  }
+  if (next !== confirm) {
+    throw new Error("New withdrawal password and confirmation do not match.");
+  }
+  if (mockWithdrawPassword !== null) {
+    if (!payload.currentPassword || payload.currentPassword.trim() !== mockWithdrawPassword) {
+      throw new Error("Current withdrawal password is incorrect.");
+    }
+  }
+  mockWithdrawPassword = next;
+  mockProfileState = { ...mockProfileState, hasWithdrawPassword: true };
+  return {
+    hasWithdrawPassword: true,
+    message: "Withdrawal password saved successfully.",
+  };
+}
+
+export async function getBetHistory(params?: {
+  page?: number;
+  pageSize?: number;
+  type?: "all" | "bet" | "win" | "rollback";
+}): Promise<BetHistoryResponse> {
+  await simulateLatency(140, 240);
+  const page = Math.max(1, params?.page ?? 1);
+  const pageSize = Math.max(1, Math.min(50, params?.pageSize ?? 15));
+  const filterType = params?.type ?? "all";
+
+  const gamingTxs: BetHistoryItem[] = serverState.transactions
+    .filter((tx) => tx.type === "bet" || tx.type === "win")
+    .map((tx) => ({
+      id: tx.id,
+      type: tx.type as "bet" | "win",
+      gameSlug: tx.note?.toLowerCase().includes("aviator")
+        ? "aviator"
+        : tx.note?.toLowerCase().includes("super")
+          ? "super-ace"
+          : "fortune-gems",
+      amountBDT: tx.amountBDT,
+      status: tx.status,
+      reference: tx.reference,
+      providerRoundId: `rnd-${tx.reference}`,
+      createdAt: tx.createdAt,
+      note: tx.note ?? null,
+    }));
+
+  const filtered =
+    filterType === "all"
+      ? gamingTxs
+      : gamingTxs.filter((tx) => tx.type === filterType);
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const start = (page - 1) * pageSize;
+
+  const bets = gamingTxs.filter((t) => t.type === "bet");
+  const wins = gamingTxs.filter((t) => t.type === "win");
+
+  return {
+    items: filtered.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    totalBetsCount: bets.length,
+    totalWageredBDT: bets.reduce((acc, item) => acc + item.amountBDT, 0),
+    totalWonBDT: wins.reduce((acc, item) => acc + item.amountBDT, 0),
   };
 }

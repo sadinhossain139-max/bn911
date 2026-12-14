@@ -104,12 +104,24 @@ export const useAppStore = create<AppStoreState>()(
       setAuthHydrating: (authHydrating) => set({ authHydrating }),
       user: IS_LIVE_API
         ? null
-        : { ...DEFAULT_DEMO_USER, isAdmin: true, referralCode: "BN911PRO" },
+        : {
+            ...DEFAULT_DEMO_USER,
+            isAdmin: true,
+            referralCode: "BN911PRO",
+            accountNumber: "91148291",
+            hasWithdrawPassword: false,
+          },
       signIn: (payload) => {
         if (!payload || (!payload.username && !payload.email && !payload.displayName)) {
           set({
             isAuthenticated: true,
-            user: { ...DEFAULT_DEMO_USER, isAdmin: true, referralCode: "BN911PRO" },
+            user: {
+              ...DEFAULT_DEMO_USER,
+              isAdmin: true,
+              referralCode: "BN911PRO",
+              accountNumber: "91148291",
+              hasWithdrawPassword: false,
+            },
           });
           return;
         }
@@ -126,6 +138,8 @@ export const useAppStore = create<AppStoreState>()(
             ...DEFAULT_DEMO_USER,
             isAdmin: !IS_LIVE_API,
             referralCode: "BN911PRO",
+            accountNumber: "91148291",
+            hasWithdrawPassword: false,
             username,
             displayName: payload.displayName?.trim() || username,
             email: payload.email?.trim() || DEFAULT_DEMO_USER.email,

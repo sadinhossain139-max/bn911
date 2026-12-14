@@ -17,6 +17,7 @@ import {
   Spade,
   Trophy,
   Tv,
+  User,
   Users,
   Wallet,
   type LucideIcon,
@@ -68,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Safety & Account",
     items: [
+      { label: "Profile", href: "/profile", icon: User },
       {
         label: "Responsible Gaming",
         href: "/responsible-gaming",

@@ -7,6 +7,10 @@ import { Crown, Flame, Heart, Play } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import {
+  getGameFallbackArtwork,
+  isLikelyBrokenThumbnail,
+} from "@/lib/game-art";
 import type { Game, GameBadge, Volatility } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -70,6 +74,20 @@ export function GameCard({
   const toggleFavorite = useAppStore((state) => state.toggleFavorite);
   const addRecentlyPlayed = useAppStore((state) => state.addRecentlyPlayed);
 
+  const [imgError, setImgError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [game.thumbnailUrl, game.slug]);
+
+  const fallbackArtwork = React.useMemo(
+    () => getGameFallbackArtwork(game),
+    [game]
+  );
+
+  const useFallback = imgError || isLikelyBrokenThumbnail(game.thumbnailUrl);
+  const resolvedSrc = useFallback ? fallbackArtwork : game.thumbnailUrl;
+
   const isCompact = variant === "compact";
   const volatilityMeta = VOLATILITY_STYLE[game.volatility];
 
@@ -96,29 +114,32 @@ export function GameCard({
       <Link
         href={`/game/${game.slug}`}
         onClick={() => addRecentlyPlayed(game.slug)}
-        aria-label={`Play ${game.title} by ${game.provider}, ${game.rtp.toFixed(1)}% RTP`}
+        aria-label={`Play ${game.title} by ${game.provider}`}
         className="flex flex-1 flex-col focus-visible:outline-none"
       >
         {/* Thumbnail stage */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={game.thumbnailUrl}
+            src={resolvedSrc}
             alt={`${game.title} by ${game.provider}`}
             loading="lazy"
             decoding="async"
+            onError={() => {
+              if (!imgError) setImgError(true);
+            }}
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-focus-within:scale-105"
           />
 
           {/* Bottom legibility scrim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-canvas/90 via-canvas/25 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-slate-950/60 via-slate-950/15 to-transparent"
           />
 
           {/* Top-left status pill */}
           {game.badge ? (
-            <div className="pointer-events-none absolute left-2.5 top-2.5 z-10">
+            <div className="pointer-events-none absolute left-2 top-2 z-10">
               <GameStatusPill badge={game.badge} />
             </div>
           ) : null}
@@ -126,7 +147,7 @@ export function GameCard({
           {/* Hover & keyboard-focus Play overlay */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/60 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
+            className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/45 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
           >
             {isCompact ? (
               <span className="inline-flex h-10 w-10 scale-90 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/35 transition-transform duration-200 group-hover:scale-100 group-focus-within:scale-100">
@@ -141,55 +162,44 @@ export function GameCard({
           </div>
         </div>
 
-        {/* Footer metadata */}
+        {/* Footer metadata — ultra-clean, zero RTP clutter */}
         {isCompact ? (
-          <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
+          <div className="flex flex-1 flex-col justify-between gap-0.5 p-2.5">
             <h3 className="truncate font-display text-xs font-semibold text-foreground transition-colors group-hover:text-primary sm:text-sm">
               {game.title}
             </h3>
-            <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <span className="truncate">{game.provider}</span>
-              <span className="font-numeric shrink-0 font-medium text-foreground/85">
-                {game.rtp.toFixed(1)}%
-              </span>
-            </div>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {game.provider}
+            </p>
           </div>
         ) : (
-          <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+          <div className="flex flex-1 flex-col justify-between gap-2 p-2.5 sm:p-3">
             <div className="min-w-0 space-y-0.5">
-              <h3 className="truncate font-display text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+              <h3 className="truncate font-display text-xs font-semibold leading-snug text-foreground transition-colors group-hover:text-primary sm:text-sm">
                 {game.title}
               </h3>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
                 {game.provider}
               </p>
             </div>
 
-            {/* Scannable game telemetry row */}
-            <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px]">
-              <div className="flex items-center gap-2">
-                <span className="font-numeric font-semibold text-foreground/90">
-                  {game.rtp.toFixed(1)}%{" "}
-                  <span className="font-sans font-normal text-muted-foreground">
-                    RTP
-                  </span>
-                </span>
+            {/* Clean minimal metadata row */}
+            <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5 text-[11px]">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-medium",
+                  volatilityMeta.text
+                )}
+                title={`${game.volatility} volatility`}
+              >
                 <span
-                  className={cn(
-                    "hidden items-center gap-1 font-medium sm:inline-flex",
-                    volatilityMeta.text
-                  )}
-                  title={`${game.volatility} volatility`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn("h-1.5 w-1.5 rounded-full", volatilityMeta.dot)}
-                  />
-                  {game.volatility}
-                </span>
-              </div>
+                  aria-hidden="true"
+                  className={cn("h-1.5 w-1.5 rounded-full", volatilityMeta.dot)}
+                />
+                {game.volatility}
+              </span>
 
-              <span className="font-numeric hidden shrink-0 text-muted-foreground sm:inline">
+              <span className="font-numeric shrink-0 text-muted-foreground">
                 {formatBDT(game.minBetBDT, { decimals: 0 })}+
               </span>
             </div>

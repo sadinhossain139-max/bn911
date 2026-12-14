@@ -4,6 +4,7 @@ import type {
   AdminOverview,
   AdminTransaction,
   AdminUser,
+  BetHistoryResponse,
   CrashBet,
   CrashRound,
   Game,
@@ -159,6 +160,7 @@ export async function createWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
   accountRef: string;
+  withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return IS_LIVE_API
     ? live.liveCreateWithdraw(payload)
@@ -476,4 +478,35 @@ export async function getAdminUsers(params?: {
   pageSize?: number;
 }): Promise<PaginatedResponse<AdminUser>> {
   return IS_LIVE_API ? live.liveGetAdminUsers(params) : mock.getAdminUsers(params);
+}
+
+// ---------------------------------------------------------------------------
+// Profile, Withdrawal Password & Bet History
+// ---------------------------------------------------------------------------
+
+export async function updateProfile(payload: {
+  displayName?: string;
+  email?: string;
+}): Promise<UserProfile> {
+  return IS_LIVE_API ? live.liveUpdateProfile(payload) : mock.updateProfile(payload);
+}
+
+export async function setWithdrawPassword(payload: {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ hasWithdrawPassword: boolean; message: string }> {
+  return IS_LIVE_API
+    ? live.liveSetWithdrawPassword(payload)
+    : mock.setWithdrawPassword(payload);
+}
+
+export async function getBetHistory(params?: {
+  page?: number;
+  pageSize?: number;
+  type?: "all" | "bet" | "win" | "rollback";
+}): Promise<BetHistoryResponse> {
+  return IS_LIVE_API
+    ? live.liveGetBetHistory(params)
+    : mock.getBetHistory(params);
 }

@@ -92,14 +92,14 @@ export function AppShell({ children }: AppShellProps) {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-background text-foreground">
       <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
 
-      <div className="flex min-h-[calc(100vh-4rem)] flex-1">
+      <div className="flex min-h-[calc(100vh-3.5rem)] w-full max-w-full flex-1 sm:min-h-[calc(100vh-4rem)]">
         <Sidebar />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 py-4 sm:px-5 sm:py-6 lg:px-8">
+        <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-3.5 sm:px-5 sm:py-6 lg:px-8">
             {children}
           </main>
           <Footer />

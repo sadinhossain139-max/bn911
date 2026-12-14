@@ -34,13 +34,7 @@ export interface MobileTabBarProps {
   onCloseDrawer: () => void;
 }
 
-function MobileTabsInner({
-  onOpenDrawer,
-  drawerOpen,
-}: {
-  onOpenDrawer: () => void;
-  drawerOpen: boolean;
-}) {
+function MobileTabsInner() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -62,6 +56,8 @@ function MobileTabsInner({
     pathname === "/promotions" || pathname.startsWith("/promotions/");
   const referralActive =
     pathname === "/referral" || pathname.startsWith("/referral/");
+  const profileActive =
+    pathname === "/profile" || pathname.startsWith("/profile/");
 
   return (
     <nav
@@ -129,22 +125,20 @@ function MobileTabsInner({
           <span>Referral</span>
         </Link>
 
-        {/* 5. Profile (opens Account/Menu drawer) */}
-        <button
-          type="button"
-          onClick={onOpenDrawer}
-          aria-label="Open profile and account menu"
-          aria-expanded={drawerOpen}
+        {/* 5. Profile (navigates directly to /profile) */}
+        <Link
+          href="/profile"
+          aria-current={profileActive ? "page" : undefined}
           className={cn(
             "flex flex-col items-center justify-center gap-0.5 rounded-btn py-1.5 text-[11px] font-semibold transition-colors",
-            drawerOpen
+            profileActive
               ? "text-primary"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
           <UserIcon className="h-5 w-5" aria-hidden="true" />
           <span>Profile</span>
-        </button>
+        </Link>
       </div>
     </nav>
   );
@@ -208,7 +202,6 @@ function MobileDrawerLinks({ onClose }: { onClose: () => void }) {
 
 export function MobileTabBar({
   drawerOpen,
-  onOpenDrawer,
   onCloseDrawer,
 }: MobileTabBarProps) {
   const router = useRouter();
@@ -240,10 +233,7 @@ export function MobileTabBar({
   return (
     <>
       <React.Suspense fallback={null}>
-        <MobileTabsInner
-          onOpenDrawer={onOpenDrawer}
-          drawerOpen={drawerOpen}
-        />
+        <MobileTabsInner />
       </React.Suspense>
 
       <AnimatePresence>

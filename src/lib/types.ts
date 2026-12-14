@@ -192,7 +192,32 @@ export interface UserProfile {
   isAgeVerified: boolean;
   isAdmin?: boolean;
   referralCode?: string;
+  accountNumber?: string;
+  hasWithdrawPassword?: boolean;
   joinedAt: string;
+}
+
+export interface BetHistoryItem {
+  id: string;
+  type: "bet" | "win" | "rollback";
+  gameSlug?: string | null;
+  amountBDT: number;
+  status: TransactionStatus;
+  reference: string;
+  providerRoundId?: string | null;
+  createdAt: string;
+  note?: string | null;
+}
+
+export interface BetHistoryResponse {
+  items: BetHistoryItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  totalBetsCount: number;
+  totalWageredBDT: number;
+  totalWonBDT: number;
 }
 
 export interface ResponsibleGamingSettings {

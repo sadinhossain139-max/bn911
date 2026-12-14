@@ -92,7 +92,7 @@ export function NoticeBoardModal() {
     <AnimatePresence>
       {noticeBoardOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="BN911 Notice Board"
@@ -112,7 +112,7 @@ export function NoticeBoardModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-border bg-card shadow-2xl shadow-slate-900/20"
+            className="relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-border bg-card shadow-2xl shadow-slate-900/20"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3.5 text-white">

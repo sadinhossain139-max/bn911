@@ -49,7 +49,7 @@ export function CategoryTabs({
     <div
       role="tablist"
       aria-label="Game categories"
-      className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"
+      className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"
     >
       {CATEGORY_OPTIONS.map((option) => {
         const Icon = option.icon;

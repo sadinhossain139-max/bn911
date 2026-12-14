@@ -23,7 +23,7 @@ export function SurpriseBonusFab() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open Surprise Bonus & Promotions"
-        className="animate-bonus-glow fixed bottom-36 right-3 z-40 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-3.5 py-2 text-slate-950 shadow-lg transition-transform hover:scale-105 active:scale-95 lg:bottom-24 lg:right-6"
+        className="animate-bonus-glow fixed bottom-36 right-3 z-30 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-3.5 py-2 text-slate-950 shadow-lg transition-transform hover:scale-105 active:scale-95 lg:bottom-24 lg:right-6"
       >
         <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-amber-600 shadow-sm">
           <Gift className="h-3.5 w-3.5" aria-hidden="true" />

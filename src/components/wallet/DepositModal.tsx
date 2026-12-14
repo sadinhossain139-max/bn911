@@ -209,7 +209,37 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
       onClose={onClose}
       title="ডিপোজিট করুন (bKash / Nagad)"
       description="নিচের অফিসিয়াল নম্বরে টাকা পাঠিয়ে আপনার নম্বর ও TrxID সাবমিট করুন।"
-      className="max-h-[90vh] overflow-y-auto scrollbar-thin"
+      footer={
+        isSelfExcluded ? undefined : (
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={onClose}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="bn911-deposit-form"
+              variant="primary"
+              size="md"
+              disabled={submitting || !activeChannel}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  সাবমিট হচ্ছে...
+                </>
+              ) : (
+                `ডিপোজিট সাবমিট (${formatBDT(Number(amountInput) || 0, { decimals: 0 })})`
+              )}
+            </Button>
+          </div>
+        )
+      }
     >
       {isSelfExcluded ? (
         <div className="rg-calm-theme space-y-4 rounded-card border border-border bg-card p-5 text-center">
@@ -238,7 +268,7 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form id="bn911-deposit-form" onSubmit={handleSubmit} noValidate className="space-y-4">
           {/* Strictly bKash & Nagad Only */}
           <div className="space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -522,33 +552,6 @@ export function DepositModal({ open, onClose, onSuccess }: DepositModalProps) {
               <span>{submitError}</span>
             </div>
           ) : null}
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={onClose}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              disabled={submitting || !activeChannel}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  সাবমিট হচ্ছে...
-                </>
-              ) : (
-                `ডিপোজিট সাবমিট (${formatBDT(Number(amountInput) || 0, { decimals: 0 })})`
-              )}
-            </Button>
-          </div>
         </form>
       )}
     </Modal>

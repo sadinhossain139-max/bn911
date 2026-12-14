@@ -96,6 +96,8 @@
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
     overscroll-behavior-y: none;
+    overflow-x: hidden;
+    max-width: 100%;
   }
 
   body {
@@ -103,6 +105,8 @@
     min-height: 100vh;
     touch-action: manipulation;
     overscroll-behavior-y: none;
+    overflow-x: hidden;
+    max-width: 100%;
   }
 
   h1,

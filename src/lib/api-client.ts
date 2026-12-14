@@ -2,6 +2,7 @@ import type {
   AdminOverview,
   AdminTransaction,
   AdminUser,
+  BetHistoryResponse,
   CrashBet,
   CrashRound,
   Game,
@@ -415,6 +416,7 @@ export async function liveCreateWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
   accountRef: string;
+  withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
     "/api/v1/wallet/withdraw",
@@ -804,4 +806,49 @@ export async function liveGetAdminUsers(params?: {
     `/api/v1/admin/users${suffix}`,
     { auth: true }
   );
+}
+
+// ---------------------------------------------------------------------------
+// Profile, Withdrawal Password & Bet History
+// ---------------------------------------------------------------------------
+
+export async function liveUpdateProfile(payload: {
+  displayName?: string;
+  email?: string;
+}): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/v1/profile/me", {
+    method: "PATCH",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveSetWithdrawPassword(payload: {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ hasWithdrawPassword: boolean; message: string }> {
+  return apiRequest<{ hasWithdrawPassword: boolean; message: string }>(
+    "/api/v1/profile/withdraw-password",
+    {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveGetBetHistory(params?: {
+  page?: number;
+  pageSize?: number;
+  type?: "all" | "bet" | "win" | "rollback";
+}): Promise<BetHistoryResponse> {
+  const qs = new URLSearchParams();
+  if (params?.page) qs.set("page", String(params.page));
+  if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+  if (params?.type) qs.set("type", params.type);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<BetHistoryResponse>(`/api/v1/profile/bet-history${suffix}`, {
+    auth: true,
+  });
 }

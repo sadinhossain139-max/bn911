@@ -15,6 +15,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  User,
   Users,
   Wallet,
   X,
@@ -124,32 +125,32 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
     : "BN";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between gap-2.5 px-3.5 sm:px-4 lg:px-6">
+    <header className="sticky top-0 z-40 w-full max-w-full border-b border-border bg-card/95 shadow-sm backdrop-blur-md">
+      <div className="flex h-14 items-center justify-between gap-1.5 px-2.5 sm:h-16 sm:gap-2.5 sm:px-4 lg:px-6">
         {/* Left: mobile menu + brand mark */}
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-secondary text-foreground transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border border-border bg-secondary text-foreground transition-colors hover:border-primary/40 hover:text-primary sm:h-10 sm:w-10 lg:hidden"
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            <Menu className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </button>
 
           <Link
             href="/"
-            className="group flex items-center gap-2 rounded-btn py-1 focus-visible:outline-none"
+            className="group flex shrink-0 items-center gap-1.5 rounded-btn py-1 focus-visible:outline-none sm:gap-2"
             aria-label="BN911 Home"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-btn bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105">
-              <Shield className="h-5 w-5" aria-hidden="true" />
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-btn bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105 sm:h-9 sm:w-9">
+              <Shield className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               <Zap
-                className="absolute h-2.5 w-2.5 fill-amber-300 text-amber-300"
+                className="absolute h-2 w-2 fill-amber-300 text-amber-300 sm:h-2.5 sm:w-2.5"
                 aria-hidden="true"
               />
             </span>
-            <span className="font-display text-xl font-bold tracking-tight text-foreground">
+            <span className="font-display text-base font-bold tracking-tight text-foreground sm:text-xl">
               BN<span className="text-primary">911</span>
             </span>
           </Link>
@@ -189,26 +190,27 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
         {/* Right: hydrating skeleton OR wallet/deposit/notifications/avatar OR auth actions */}
         {authHydrating ? (
-          <div className="flex items-center gap-2" aria-label="Loading account">
-            <Skeleton className="h-10 w-28 rounded-btn" />
-            <Skeleton className="h-10 w-10 rounded-btn" />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" aria-label="Loading account">
+            <Skeleton className="h-8 w-24 rounded-btn sm:h-10 sm:w-28" />
+            <Skeleton className="h-8 w-8 rounded-btn sm:h-10 sm:w-10" />
           </div>
         ) : isAuthenticated && user ? (
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <WalletChip />
 
             <Button
               variant="primary"
               size="md"
               onClick={handleDepositClick}
-              className="px-2.5 sm:px-4"
+              aria-label="Deposit BDT"
+              className="h-8 w-8 shrink-0 p-0 sm:h-10 sm:w-auto sm:px-4"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Deposit</span>
             </Button>
 
             {/* Notification Bell Popover */}
-            <div ref={notifRef} className="relative">
+            <div ref={notifRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -218,7 +220,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 aria-label={`Notifications (${unreadCount} unread)`}
                 aria-expanded={notifOpen}
                 aria-haspopup="true"
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-btn border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground sm:h-10 sm:w-10"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 ? (
@@ -293,8 +295,8 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               ) : null}
             </div>
 
-            {/* Avatar Menu Popover */}
-            <div ref={avatarRef} className="relative">
+            {/* Avatar Menu Popover (desktop only — mobile uses Profile tab in MobileTabBar) */}
+            <div ref={avatarRef} className="relative hidden lg:block">
               <button
                 type="button"
                 onClick={() => {
@@ -336,6 +338,15 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   </div>
 
                   <div className="p-1.5">
+                    <Link
+                      href="/profile"
+                      role="menuitem"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2.5 rounded-btn px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                      <User className="h-4 w-4 text-primary" aria-hidden="true" />
+                      My Profile
+                    </Link>
                     {user.isAdmin ? (
                       <Link
                         href="/admin"
@@ -416,14 +427,14 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link href="/auth/login">
-              <Button variant="outline" size="md">
+              <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs sm:h-10 sm:px-4 sm:text-sm">
                 Log In
               </Button>
             </Link>
             <Link href="/auth/register">
-              <Button variant="primary" size="md">
+              <Button variant="primary" size="sm" className="h-8 px-2.5 text-xs sm:h-10 sm:px-4 sm:text-sm">
                 Sign Up
               </Button>
             </Link>

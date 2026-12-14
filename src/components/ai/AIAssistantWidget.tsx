@@ -122,7 +122,7 @@ export function AIAssistantWidget() {
         }
         aria-expanded={open}
         className={cn(
-          "fixed bottom-20 right-4 z-50 inline-flex h-12 items-center gap-2 rounded-full border px-4 shadow-lg shadow-slate-900/15 transition-all lg:bottom-6 lg:right-6",
+          "fixed bottom-20 right-4 z-30 inline-flex h-12 items-center gap-2 rounded-full border px-4 shadow-lg shadow-slate-900/15 transition-all lg:bottom-6 lg:right-6",
           open
             ? "border-border bg-secondary text-foreground hover:border-primary/50"
             : "border-primary/40 bg-card text-foreground hover:border-primary hover:bg-secondary"
@@ -152,7 +152,7 @@ export function AIAssistantWidget() {
               prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }
             }
             transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
-            className="fixed bottom-36 right-4 z-50 flex max-h-[75vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-border bg-card shadow-2xl shadow-slate-900/15 sm:w-[380px] lg:bottom-20 lg:right-6"
+            className="fixed bottom-36 right-4 z-40 flex max-h-[75vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-border bg-card shadow-2xl shadow-slate-900/15 sm:w-[380px] lg:bottom-20 lg:right-6"
           >
             {/* Header: Explicit AI Identity */}
             <div className="flex items-center justify-between border-b border-border bg-elevated/90 px-4 py-3">
