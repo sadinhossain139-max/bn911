@@ -21,8 +21,13 @@ import type {
   BetHistoryItem,
   BetHistoryResponse,
   CaptchaChallenge,
+  CheckInDayStatus,
+  CheckInDayTier,
   CrashBet,
   CrashRound,
+  DailyCheckInClaimResult,
+  DailyCheckInStatus,
+  EWalletListResponse,
   Game,
   GameCategory,
   GameSession,
@@ -34,15 +39,22 @@ import type {
   PaymentChannel,
   PaymentChannelAccountType,
   PaymentMethod,
+  PersonalReportDailyRow,
+  PersonalReportResponse,
   Promotion,
   Provider,
+  RebateClaimResult,
+  RebateHistoryItem,
+  RebateSummary,
   ReferralSummary,
   ResponsibleGamingSettings,
   SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
+  UserEWallet,
   UserProfile,
+  VerificationSendResponse,
   VipTier,
   WalletBalance,
 } from "./types";
@@ -280,19 +292,49 @@ export async function getBalance(): Promise<WalletBalance> {
 export async function getTransactions(params?: {
   type?: TransactionType | "all";
   status?: TransactionStatus | "all";
+  range?: "today" | "yesterday" | "7d" | "30d" | "all";
+  startDate?: string;
+  endDate?: string;
   page?: number;
   pageSize?: number;
 }): Promise<PaginatedResponse<Transaction>> {
-  await simulateLatency(160, 320);
+  await simulateLatency(160, 300);
 
   const type = params?.type ?? "all";
   const status = params?.status ?? "all";
   const page = Math.max(1, params?.page ?? 1);
   const pageSize = Math.max(1, params?.pageSize ?? 10);
 
+  const todayBd = toBdDateString();
+  let startBd: string | null = null;
+  let endBd: string | null = null;
+  if (params?.startDate || params?.endDate) {
+    startBd = params.startDate ?? params.endDate ?? null;
+    endBd = params.endDate ?? params.startDate ?? null;
+  } else if (params?.range && params.range !== "all") {
+    if (params.range === "today") {
+      startBd = todayBd;
+      endBd = todayBd;
+    } else if (params.range === "yesterday") {
+      const yday = addDaysIso(todayBd, -1);
+      startBd = yday;
+      endBd = yday;
+    } else if (params.range === "7d") {
+      startBd = addDaysIso(todayBd, -6);
+      endBd = todayBd;
+    } else if (params.range === "30d") {
+      startBd = addDaysIso(todayBd, -29);
+      endBd = todayBd;
+    }
+  }
+
   const filtered = serverState.transactions.filter((tx) => {
     if (type !== "all" && tx.type !== type) return false;
     if (status !== "all" && tx.status !== status) return false;
+    if (startBd && endBd) {
+      const txBd = toBdDateString(tx.createdAt);
+      if (txBd < startBd || txBd > endBd) return false;
+    }
     return true;
   });
 
@@ -313,7 +355,6 @@ export async function getTransactions(params?: {
 /**
  * Creates a BDT deposit and credits the player's available wallet balance.
  * Enforces self-exclusion, cooling-off, and daily deposit limits.
- * Future backend endpoint: POST /api/v1/wallet/deposits
  */
 export async function createDeposit(payload: {
   amountBDT: number;
@@ -322,10 +363,11 @@ export async function createDeposit(payload: {
   channelId?: string;
   senderAccount?: string;
   trxId?: string;
+  promotionId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
-  await simulateLatency(220, 400);
+  await simulateLatency(220, 380);
 
-  const { amountBDT, method, channelId, trxId } = payload;
+  const { amountBDT, method, channelId, trxId, promotionId } = payload;
   const sender = (payload.senderAccount ?? payload.accountRef ?? "").trim();
 
   if (isFutureIsoTimestamp(serverState.rgSettings.selfExcludedUntil)) {
@@ -340,8 +382,8 @@ export async function createDeposit(payload: {
     );
   }
 
-  if (!Number.isFinite(amountBDT) || amountBDT < 200) {
-    throw new Error("Minimum deposit amount is ৳200.00.");
+  if (!Number.isFinite(amountBDT) || amountBDT < 100) {
+    throw new Error("Minimum deposit amount is ৳100.00.");
   }
 
   if (sender.length < 4) {
@@ -359,6 +401,21 @@ export async function createDeposit(payload: {
     }
   }
 
+  let promoSuffix = "";
+  if (promotionId) {
+    const promo = MOCK_PROMOTIONS.find(
+      (p) => p.id === promotionId || p.slug === promotionId
+    );
+    if (promo) {
+      if (amountBDT < promo.minDepositBDT) {
+        throw new Error(
+          `এই প্রমোশনের জন্য ন্যূনতম ৳${promo.minDepositBDT} ডিপোজিট প্রয়োজন।`
+        );
+      }
+      promoSuffix = ` | [Promo: ${promo.title}]`;
+    }
+  }
+
   const now = new Date().toISOString();
   const isPendingManual = Boolean(trxId || channelId);
   const transaction: Transaction = {
@@ -372,8 +429,8 @@ export async function createDeposit(payload: {
     externalTrxId: trxId?.trim() || null,
     createdAt: now,
     note: isPendingManual
-      ? `${method.toUpperCase()} deposit (${sender}) | TrxID: ${trxId?.trim() ?? "N/A"}`
-      : `${method.toUpperCase()} deposit (${sender})`,
+      ? `${method.toUpperCase()} deposit (${sender}) | TrxID: ${trxId?.trim() ?? "N/A"}${promoSuffix}`
+      : `${method.toUpperCase()} deposit (${sender})${promoSuffix}`,
   };
 
   serverState.transactions = [transaction, ...serverState.transactions];
@@ -393,17 +450,17 @@ export async function createDeposit(payload: {
 
 /**
  * Submits a BDT withdrawal request and deducts from available balance.
- * Future backend endpoint: POST /api/v1/wallet/withdrawals
  */
 export async function createWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  ewalletId?: string;
   withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
-  await simulateLatency(220, 400);
+  await simulateLatency(220, 380);
 
-  const { amountBDT, method, accountRef, withdrawPassword } = payload;
+  const { amountBDT, method, accountRef, ewalletId, withdrawPassword } = payload;
 
   if (!mockWithdrawPassword) {
     throw new Error(
@@ -414,12 +471,26 @@ export async function createWithdraw(payload: {
     throw new Error("Incorrect withdrawal password.");
   }
 
-  if (!Number.isFinite(amountBDT) || amountBDT < 500) {
-    throw new Error("Minimum withdrawal amount is ৳500.00.");
+  if (!Number.isFinite(amountBDT) || amountBDT < 100) {
+    throw new Error("Minimum withdrawal amount is ৳100.00.");
   }
 
-  if (!accountRef || accountRef.trim().length < 4) {
-    throw new Error("Please provide a valid destination account reference.");
+  let resolvedAccount = (accountRef ?? "").trim();
+  let note = `${method.toUpperCase()} withdrawal to ${resolvedAccount}`;
+  if (ewalletId) {
+    const matched = mockEWallets.find((w) => w.id === ewalletId);
+    if (!matched) {
+      throw new Error("নির্বাচিত ই-ওয়ালেট পাওয়া যায়নি।");
+    }
+    if (matched.method !== method) {
+      throw new Error("নির্বাচিত ই-ওয়ালেটের মেথড মিলছে না।");
+    }
+    resolvedAccount = matched.accountNumber;
+    note = `${method.toUpperCase()} withdrawal to ${matched.accountName} (${resolvedAccount})`;
+  }
+
+  if (resolvedAccount.length < 4) {
+    throw new Error("অনুগ্রহ করে একটি লিংক করা ই-ওয়ালেট অথবা সঠিক নম্বর দিন।");
   }
 
   if (amountBDT > serverState.balance.availableBDT) {
@@ -436,8 +507,9 @@ export async function createWithdraw(payload: {
     amountBDT,
     status: "processing",
     reference: createReference(METHOD_PREFIX[method]),
+    senderAccount: resolvedAccount,
     createdAt: now,
-    note: `${method.toUpperCase()} withdrawal to ${accountRef.trim()}`,
+    note,
   };
 
   serverState.transactions = [transaction, ...serverState.transactions];
@@ -651,31 +723,87 @@ export async function updateResponsibleGamingLimits(
 
 let mockPaymentChannels: PaymentChannel[] = [
   {
-    id: "ch-bkash-1",
-    method: "bkash",
-    label: "bKash Personal",
-    accountNumber: "01700-000001",
+    id: "ch-nagad-1",
+    method: "nagad",
+    label: "BN SEND MONEY - নগদ চ্যানেল",
+    accountNumber: "01800-000001",
     accountType: "personal",
     instructionBn:
-      "এই নম্বরে Send Money করে নিচে আপনার bKash নম্বর ও TrxID সাবমিট করুন।",
-    minDepositBDT: 200,
-    maxDepositBDT: 100000,
+      "【APP NAGAD】-এ সফলভাবে পেমেন্ট করার পর, অনুগ্রহ করে সঠিক ট্রানজেকশন আইডি【TrxID】ইনপুট করতে ওয়েবসাইটে ফিরে আসুন, যাতে আপনার লেনদেনটি সঠিকভাবে এবং দ্রুততম সময়ে সম্পন্ন করা যায়!",
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
     isActive: true,
     sortOrder: 1,
     updatedAt: new Date().toISOString(),
   },
   {
-    id: "ch-nagad-1",
+    id: "ch-nagad-2",
     method: "nagad",
-    label: "Nagad Personal",
+    label: "FAST SEND MONEY - নগদ চ্যানেল",
     accountNumber: "01800-000002",
     accountType: "personal",
     instructionBn:
       "এই নম্বরে Send Money করে নিচে আপনার Nagad নম্বর ও TrxID সাবমিট করুন।",
-    minDepositBDT: 200,
-    maxDepositBDT: 100000,
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
     isActive: true,
     sortOrder: 2,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "ch-nagad-3",
+    method: "nagad",
+    label: "APP SEND MONEY - নগদ চ্যানেল",
+    accountNumber: "01800-000003",
+    accountType: "merchant",
+    instructionBn:
+      "নগদ অ্যাপ থেকে পেমেন্ট করে সঠিক TrxID ও প্রেরক নম্বর সাবমিট করুন।",
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
+    isActive: true,
+    sortOrder: 3,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "ch-bkash-1",
+    method: "bkash",
+    label: "BN SEND MONEY - বিকাশ চ্যানেল",
+    accountNumber: "01700-000001",
+    accountType: "personal",
+    instructionBn:
+      "【bKash APP】-এ সফলভাবে Send Money করার পর সঠিক ট্রানজেকশন আইডি【TrxID】ও প্রেরক নম্বর সাবমিট করুন।",
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
+    isActive: true,
+    sortOrder: 4,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "ch-bkash-2",
+    method: "bkash",
+    label: "FAST SEND MONEY - বিকাশ চ্যানেল",
+    accountNumber: "01700-000002",
+    accountType: "personal",
+    instructionBn:
+      "এই নম্বরে Send Money করে নিচে আপনার bKash নম্বর ও TrxID সাবমিট করুন।",
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
+    isActive: true,
+    sortOrder: 5,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "ch-bkash-3",
+    method: "bkash",
+    label: "APP SEND MONEY - বিকাশ চ্যানেল",
+    accountNumber: "01700-000003",
+    accountType: "agent",
+    instructionBn:
+      "বিকাশ অ্যাপ থেকে Cash Out/Send Money করে সঠিক TrxID দিন।",
+    minDepositBDT: 100,
+    maxDepositBDT: 50000,
+    isActive: true,
+    sortOrder: 6,
     updatedAt: new Date().toISOString(),
   },
 ];
@@ -701,7 +829,7 @@ let mockSiteNotices: SiteNotice[] = [
     imageUrl: null,
     badge: "পেমেন্ট",
     ctaLabel: "ডিপোজিট করুন",
-    ctaHref: "/wallet?tab=deposit",
+    ctaHref: "/deposit",
     isActive: true,
     sortOrder: 2,
     createdAt: new Date().toISOString(),
@@ -779,31 +907,124 @@ export async function getPaymentChannels(): Promise<PaymentChannel[]> {
 export async function getMyReferral(): Promise<ReferralSummary> {
   await simulateLatency(140, 220);
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://bn911.app";
+    typeof window !== "undefined" ? window.location.origin : "https://bn911.com";
+  const code = mockProfileState.referralCode || "BN911PRO";
   return {
-    referralCode: "BN911PRO",
-    referralLink: `${origin}/auth/register?ref=BN911PRO`,
+    referralCode: code,
+    referralLink: `${origin}/auth/register?ref=${code}`,
     totalReferredCount: 3,
     activeReferredCount: 2,
     totalBonusEarnedBDT: 1500,
+    todayIncomeBDT: 200,
+    yesterdayIncomeBDT: 100,
+    estimatedRevenueBDT: 1000,
+    invitationRewardsTotalBDT: 20839334,
+    achievementRewardsTotalBDT: 648390,
+    depositRebateTotalBDT: 24371070.01,
+    agencyTiers: [
+      {
+        vipLevel: "VIP0",
+        bonusLabel: "100",
+        bonusBDT: 100,
+        minDepositBDT: 100,
+        minBetBDT: 2000,
+        requirementsLabel: "Deposit 100 & Bet 2,000",
+      },
+      {
+        vipLevel: "VIP1-2",
+        bonusLabel: "200",
+        bonusBDT: 200,
+        minDepositBDT: 200,
+        minBetBDT: 4000,
+        requirementsLabel: "Deposit 200 & Bet 4,000",
+      },
+      {
+        vipLevel: "VIP3-5",
+        bonusLabel: "300",
+        bonusBDT: 300,
+        minDepositBDT: 300,
+        minBetBDT: 6000,
+        requirementsLabel: "Deposit 300 & Bet 6,000",
+      },
+      {
+        vipLevel: "VIP6-8",
+        bonusLabel: "400",
+        bonusBDT: 400,
+        minDepositBDT: 400,
+        minBetBDT: 8000,
+        requirementsLabel: "Deposit 400 & Bet 8,000",
+      },
+      {
+        vipLevel: "VIP9-18",
+        bonusLabel: "450 + Golden Egg",
+        bonusBDT: 450,
+        minDepositBDT: 450,
+        minBetBDT: 9000,
+        requirementsLabel: "Deposit 450 & Bet 9,000",
+      },
+      {
+        vipLevel: "VIP19-50",
+        bonusLabel: "800 + Golden Egg",
+        bonusBDT: 800,
+        minDepositBDT: 500,
+        minBetBDT: 10000,
+        requirementsLabel: "Deposit 500 & Bet 10,000",
+      },
+    ],
+    payoutRecords: [
+      {
+        id: "ref-pay-1",
+        amountBDT: 200,
+        reference: "BN-REF-9041",
+        note: "Referral invitation reward (tan***91)",
+        createdAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+      },
+      {
+        id: "ref-pay-2",
+        amountBDT: 100,
+        reference: "BN-REF-8832",
+        note: "Referral invitation reward (sak***bd)",
+        createdAt: new Date(Date.now() - 28 * 3600 * 1000).toISOString(),
+      },
+    ],
+    leaderboard: [
+      { rank: 1, playerMasked: "hj*****v", totalRewardsBDT: 8768494.0 },
+      { rank: 2, playerMasked: "aa*****a", totalRewardsBDT: 3464751.0 },
+      { rank: 3, playerMasked: "ta*****5", totalRewardsBDT: 2722024.02 },
+    ],
+    recentRewards: [
+      { phoneMasked: "017*******1", rewardLabel: "৳ 240.00" },
+      { phoneMasked: "018*******1", rewardLabel: "Lucky Wheel" },
+      { phoneMasked: "019*******0", rewardLabel: "৳ 240.00" },
+      { phoneMasked: "016*******0", rewardLabel: "Lucky Wheel" },
+    ],
     referrals: [
       {
         id: "ref-1",
         usernameMasked: "tan***91",
         joinedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
         isActive: true,
+        totalDepositBDT: 500,
+        totalBetBDT: 3400,
+        isValidReferral: true,
       },
       {
         id: "ref-2",
         usernameMasked: "sak***bd",
         joinedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
         isActive: true,
+        totalDepositBDT: 200,
+        totalBetBDT: 1400,
+        isValidReferral: false,
       },
       {
         id: "ref-3",
         usernameMasked: "rif***24",
         joinedAt: new Date(Date.now() - 9 * 86400000).toISOString(),
         isActive: false,
+        totalDepositBDT: 0,
+        totalBetBDT: 0,
+        isValidReferral: false,
       },
     ],
   };
@@ -1178,37 +1399,187 @@ export async function getAdminUsers(params?: {
 }
 
 // ---------------------------------------------------------------------------
-// Mock Profile, Withdrawal Password & Bet History
+// Mock Profile, E-Wallets, Security Center, Personal Report & Rebates
 // ---------------------------------------------------------------------------
 
 let mockWithdrawPassword: string | null = null;
-let mockProfileState: UserProfile = {
+let mockLoginPassword = "DemoPassword123!";
+let mockEWallets: UserEWallet[] = [];
+const mockRebateClaims: RebateHistoryItem[] = [];
+const mockVerifyStore = new Map<string, { code: string; target: string }>();
+
+function recomputeMockSecurity(profile: UserProfile): UserProfile {
+  let score = 0;
+  if (profile.withdrawerName && profile.displayName) score += 20;
+  if (mockEWallets.length > 0) score += 20;
+  if (profile.hasWithdrawPassword) score += 20;
+  if (profile.phoneVerified) score += 20;
+  if (profile.emailVerified) score += 20;
+  const securityLevel: "Low" | "Medium" | "High" =
+    score >= 80 ? "High" : score >= 40 ? "Medium" : "Low";
+  return {
+    ...profile,
+    boundEwalletsCount: mockEWallets.length,
+    securityScore: score,
+    securityLevel,
+  };
+}
+
+let mockProfileState: UserProfile = recomputeMockSecurity({
   ...DEFAULT_DEMO_USER,
   isAdmin: true,
   referralCode: "BN911PRO",
   accountNumber: "91148291",
   hasWithdrawPassword: false,
-};
+  withdrawerName: null,
+  facebookId: null,
+  googleAccount: null,
+  whatsappNumber: null,
+  phoneVerified: false,
+  emailVerified: false,
+});
+
+export async function mockGetMe(): Promise<UserProfile> {
+  await simulateLatency(90, 160);
+  mockProfileState = recomputeMockSecurity(mockProfileState);
+  return { ...mockProfileState };
+}
+
+export async function getBoundEWallets(): Promise<EWalletListResponse> {
+  await simulateLatency(110, 190);
+  const todayBd = toBdDateString();
+  const usedToday = serverState.transactions.filter(
+    (tx) =>
+      tx.type === "withdraw" &&
+      tx.status !== "failed" &&
+      toBdDateString(tx.createdAt) === todayBd
+  ).length;
+  return {
+    maxPerMethod: 5,
+    dailyWithdrawLimitCount: 99,
+    usedWithdrawCountToday: usedToday,
+    remainingWithdrawCountToday: Math.max(0, 99 - usedToday),
+    minWithdrawBDT: 100,
+    maxWithdrawBDT: 20000,
+    items: mockEWallets.map((w) => ({ ...w })),
+  };
+}
+
+export async function createBoundEWallet(payload: {
+  method: MfsMethod;
+  accountNumber: string;
+  accountName: string;
+}): Promise<UserEWallet> {
+  await simulateLatency(160, 260);
+  const cleaned = payload.accountNumber.replace(/[\s\-()]+/g, "");
+  const match = /^(?:\+?880|0)?(1[3-9]\d{8})$/.exec(cleaned);
+  if (!match) {
+    throw new Error("সঠিক ১১ ডিজিটের bKash/Nagad নম্বর দিন (যেমন: 01712345678)।");
+  }
+  const normalizedNum = `0${match[1]}`;
+  const trimmedName = payload.accountName.trim();
+  if (trimmedName.length < 2) {
+    throw new Error("অ্যাকাউন্ট হোল্ডারের পূর্ণ নাম দিন।");
+  }
+
+  if (
+    mockEWallets.some(
+      (w) => w.method === payload.method && w.accountNumber === normalizedNum
+    )
+  ) {
+    throw new Error("এই ই-ওয়ালেট নম্বরটি ইতিমধ্যে লিংক করা আছে।");
+  }
+
+  const sameMethodCount = mockEWallets.filter(
+    (w) => w.method === payload.method
+  ).length;
+  if (sameMethodCount >= 5) {
+    throw new Error("প্রতিটি মেথডে সর্বোচ্চ ৫টি ওয়ালেট লিংক করা যাবে।");
+  }
+
+  const created: UserEWallet = {
+    id: `ew-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+    method: payload.method,
+    accountNumber: normalizedNum,
+    accountName: trimmedName,
+    isDefault: sameMethodCount === 0,
+    createdAt: new Date().toISOString(),
+  };
+  mockEWallets = [created, ...mockEWallets];
+  mockProfileState = recomputeMockSecurity(mockProfileState);
+  return { ...created };
+}
+
+export async function deleteBoundEWallet(
+  ewalletId: string
+): Promise<{ deleted: boolean }> {
+  await simulateLatency(120, 200);
+  mockEWallets = mockEWallets.filter((w) => w.id !== ewalletId);
+  mockProfileState = recomputeMockSecurity(mockProfileState);
+  return { deleted: true };
+}
 
 export async function updateProfile(payload: {
   displayName?: string;
   email?: string;
+  withdrawerName?: string;
+  facebookId?: string;
+  googleAccount?: string;
+  whatsappNumber?: string;
+  phone?: string;
 }): Promise<UserProfile> {
   await simulateLatency(160, 260);
-  if (payload.displayName !== undefined) {
+  const next: UserProfile = { ...mockProfileState };
+
+  if (payload.displayName !== undefined && payload.displayName.trim()) {
     const trimmed = payload.displayName.trim();
     if (trimmed.length < 2) {
       throw new Error("Display name must be at least 2 characters.");
     }
-    mockProfileState = { ...mockProfileState, displayName: trimmed };
+    next.displayName = trimmed;
+  }
+  if (payload.withdrawerName !== undefined) {
+    const trimmed = payload.withdrawerName.trim();
+    if (trimmed && trimmed.length < 2) {
+      throw new Error("Withdrawer name must be at least 2 characters.");
+    }
+    next.withdrawerName = trimmed || null;
+  }
+  if (payload.facebookId !== undefined) {
+    next.facebookId = payload.facebookId.trim() || null;
+  }
+  if (payload.googleAccount !== undefined) {
+    next.googleAccount = payload.googleAccount.trim() || null;
+  }
+  if (payload.whatsappNumber !== undefined) {
+    next.whatsappNumber = payload.whatsappNumber.trim() || null;
   }
   if (payload.email !== undefined) {
     const normalized = payload.email.trim().toLowerCase();
-    if (!normalized.includes("@")) {
-      throw new Error("Enter a valid email address.");
+    if (normalized) {
+      if (!normalized.includes("@")) {
+        throw new Error("Enter a valid email address.");
+      }
+      if (normalized !== (next.email || "").toLowerCase()) {
+        next.emailVerified = false;
+      }
+      next.email = normalized;
     }
-    mockProfileState = { ...mockProfileState, email: normalized };
   }
+  if (payload.phone !== undefined && payload.phone.trim()) {
+    const cleaned = payload.phone.replace(/[\s\-()]+/g, "");
+    const match = /^(?:\+?880|0)?(1[3-9]\d{8})$/.exec(cleaned);
+    if (!match) {
+      throw new Error("সঠিক বাংলাদেশি মোবাইল নম্বর দিন।");
+    }
+    const canonical = `+880${match[1]}`;
+    if (canonical !== next.phone) {
+      next.phoneVerified = false;
+    }
+    next.phone = canonical;
+  }
+
+  mockProfileState = recomputeMockSecurity(next);
   return { ...mockProfileState };
 }
 
@@ -1232,10 +1603,275 @@ export async function setWithdrawPassword(payload: {
     }
   }
   mockWithdrawPassword = next;
-  mockProfileState = { ...mockProfileState, hasWithdrawPassword: true };
+  mockProfileState = recomputeMockSecurity({
+    ...mockProfileState,
+    hasWithdrawPassword: true,
+  });
   return {
     hasWithdrawPassword: true,
     message: "Withdrawal password saved successfully.",
+  };
+}
+
+export async function changeLoginPassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ message: string }> {
+  await simulateLatency(160, 260);
+  if (payload.currentPassword !== mockLoginPassword && payload.currentPassword.length < 6) {
+    throw new Error("বর্তমান লগইন পাসওয়ার্ড সঠিক নয়।");
+  }
+  if (payload.newPassword.length < 6) {
+    throw new Error("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+  }
+  if (payload.newPassword !== payload.confirmPassword) {
+    throw new Error("নতুন পাসওয়ার্ড দুটি মেলেনি।");
+  }
+  mockLoginPassword = payload.newPassword;
+  return { message: "লগইন পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।" };
+}
+
+export async function sendVerificationCode(payload: {
+  channel: "phone" | "email";
+  target?: string;
+}): Promise<VerificationSendResponse> {
+  await simulateLatency(140, 220);
+  const target =
+    payload.target?.trim() ||
+    (payload.channel === "phone" ? mockProfileState.phone : mockProfileState.email || "");
+  if (!target) {
+    throw new Error(
+      payload.channel === "email"
+        ? "প্রথমে একটি বৈধ ইমেইল লিখুন।"
+        : "প্রথমে আপনার মোবাইল নম্বর দিন।"
+    );
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  mockVerifyStore.set(payload.channel, { code, target });
+  return {
+    channel: payload.channel,
+    targetMasked: target.slice(0, 4) + "***",
+    expiresInSeconds: 300,
+    message: `ভেরিফিকেশন OTP পাঠানো হয়েছে (ডেমো কোড: ${code})।`,
+    devCode: code,
+  };
+}
+
+export async function confirmVerificationCode(payload: {
+  channel: "phone" | "email";
+  code: string;
+}): Promise<UserProfile> {
+  await simulateLatency(140, 220);
+  const entry = mockVerifyStore.get(payload.channel);
+  if (!entry || entry.code !== payload.code.trim()) {
+    throw new Error("ভুল ভেরিফিকেশন কোড। অনুগ্রহ করে আবার চেষ্টা করুন।");
+  }
+  mockVerifyStore.delete(payload.channel);
+  mockProfileState = recomputeMockSecurity({
+    ...mockProfileState,
+    ...(payload.channel === "phone"
+      ? { phone: entry.target, phoneVerified: true }
+      : { email: entry.target.toLowerCase(), emailVerified: true }),
+  });
+  return { ...mockProfileState };
+}
+
+export async function getPersonalReport(params?: {
+  range?: "today" | "yesterday" | "7d" | "custom";
+  startDate?: string;
+  endDate?: string;
+}): Promise<PersonalReportResponse> {
+  await simulateLatency(140, 220);
+  const todayBd = toBdDateString();
+  const rangeKey = params?.range ?? "today";
+  let startDate = todayBd;
+  let endDate = todayBd;
+  if (params?.startDate && params?.endDate) {
+    startDate = params.startDate;
+    endDate = params.endDate;
+  } else if (rangeKey === "yesterday") {
+    startDate = addDaysIso(todayBd, -1);
+    endDate = startDate;
+  } else if (rangeKey === "7d") {
+    startDate = addDaysIso(todayBd, -6);
+    endDate = todayBd;
+  }
+
+  let depositBDT = 0;
+  let withdrawBDT = 0;
+  let validBetBDT = 0;
+  let winBDT = 0;
+  let bonusBDT = 0;
+  let rebateBDT = 0;
+  let count = 0;
+  const map = new Map<string, PersonalReportDailyRow>();
+
+  for (const tx of serverState.transactions) {
+    if (tx.status !== "completed") continue;
+    const d = toBdDateString(tx.createdAt);
+    if (d < startDate || d > endDate) continue;
+    count++;
+    const existing = map.get(d) ?? {
+      date: d,
+      depositBDT: 0,
+      withdrawBDT: 0,
+      validBetBDT: 0,
+      winBDT: 0,
+      bonusBDT: 0,
+      netProfitBDT: 0,
+    };
+    if (tx.type === "deposit") {
+      depositBDT += tx.amountBDT;
+      existing.depositBDT += tx.amountBDT;
+    } else if (tx.type === "withdraw") {
+      withdrawBDT += tx.amountBDT;
+      existing.withdrawBDT += tx.amountBDT;
+    } else if (tx.type === "bet") {
+      validBetBDT += tx.amountBDT;
+      existing.validBetBDT += tx.amountBDT;
+    } else if (tx.type === "win") {
+      winBDT += tx.amountBDT;
+      existing.winBDT += tx.amountBDT;
+    } else if (tx.type === "bonus") {
+      bonusBDT += tx.amountBDT;
+      existing.bonusBDT += tx.amountBDT;
+      if ((tx.note ?? "").toLowerCase().includes("rebate")) {
+        rebateBDT += tx.amountBDT;
+      }
+    }
+    existing.netProfitBDT =
+      existing.winBDT + existing.bonusBDT - existing.validBetBDT;
+    map.set(d, existing);
+  }
+
+  return {
+    rangeKey,
+    startDate,
+    endDate,
+    timezoneLabel: "GMT + 6",
+    depositBDT,
+    withdrawBDT,
+    validBetBDT,
+    winBDT,
+    bonusBDT,
+    rebateBDT,
+    netProfitBDT: winBDT + bonusBDT - validBetBDT,
+    totalTransactionsCount: count,
+    hasData: count > 0,
+    dailyRows: Array.from(map.values()).sort((a, b) =>
+      b.date.localeCompare(a.date)
+    ),
+  };
+}
+
+function computeMockRebateSummary(): RebateSummary {
+  const todayBd = toBdDateString();
+  const tierRates: Record<UserProfile["vipTier"], number> = {
+    Bronze: 0.5,
+    Silver: 0.7,
+    Gold: 0.9,
+    Platinum: 1.1,
+    Diamond: 1.3,
+  };
+  const rate = tierRates[mockProfileState.vipTier] ?? 0.7;
+
+  const wagered = { slot: 0, live: 0, sports: 0, poker: 0, fish: 0 };
+  for (const tx of serverState.transactions) {
+    if (tx.status !== "completed" || tx.type !== "bet") continue;
+    if (toBdDateString(tx.createdAt) !== todayBd) continue;
+    const note = (tx.note ?? "").toLowerCase();
+    if (note.includes("fish")) wagered.fish += tx.amountBDT;
+    else if (note.includes("aviator") || note.includes("crash") || note.includes("poker"))
+      wagered.poker += tx.amountBDT;
+    else if (note.includes("roulette") || note.includes("baccarat") || note.includes("live"))
+      wagered.live += tx.amountBDT;
+    else if (note.includes("sport") || note.includes("cricket"))
+      wagered.sports += tx.amountBDT;
+    else wagered.slot += tx.amountBDT;
+  }
+
+  const claimedToday = { slot: 0, live: 0, sports: 0, poker: 0, fish: 0 };
+  for (const claim of mockRebateClaims) {
+    if (claim.rebateDate === todayBd) {
+      claimedToday.slot += claim.slotBDT;
+      claimedToday.live += claim.liveBDT;
+      claimedToday.sports += claim.sportsBDT;
+      claimedToday.poker += claim.pokerBDT;
+      claimedToday.fish += claim.fishBDT;
+    }
+  }
+
+  const round2 = (n: number) => Math.max(0, Math.round(n * 100) / 100);
+  const slotBDT = round2((wagered.slot * rate) / 100 - claimedToday.slot);
+  const liveBDT = round2((wagered.live * rate) / 100 - claimedToday.live);
+  const sportsBDT = round2((wagered.sports * rate) / 100 - claimedToday.sports);
+  const pokerBDT = round2((wagered.poker * rate) / 100 - claimedToday.poker);
+  const fishBDT = round2((wagered.fish * rate) / 100 - claimedToday.fish);
+  const totalBDT = round2(slotBDT + liveBDT + sportsBDT + pokerBDT + fishBDT);
+
+  return {
+    date: todayBd,
+    timezoneLabel: "GMT + 6",
+    vipTier: mockProfileState.vipTier,
+    rebateRatePercent: rate,
+    slotBDT,
+    liveBDT,
+    sportsBDT,
+    pokerBDT,
+    fishBDT,
+    totalBDT,
+    canClaim: totalBDT > 0,
+    history: mockRebateClaims.map((item) => ({ ...item })),
+  };
+}
+
+export async function getRebateSummary(): Promise<RebateSummary> {
+  await simulateLatency(110, 190);
+  return computeMockRebateSummary();
+}
+
+export async function claimRebate(): Promise<RebateClaimResult> {
+  await simulateLatency(160, 260);
+  const current = computeMockRebateSummary();
+  if (!current.canClaim || current.totalBDT <= 0) {
+    throw new Error("এই মুহূর্তে ক্লেইম করার মতো রিবেট বোনাস নেই। গেম খেলার পর আবার চেষ্টা করুন।");
+  }
+  const now = new Date().toISOString();
+  serverState.balance = {
+    ...serverState.balance,
+    availableBDT: Math.round((serverState.balance.availableBDT + current.totalBDT) * 100) / 100,
+    lastSyncedAt: now,
+  };
+  serverState.transactions = [
+    {
+      id: `tx-reb-${++serverState.txSequence}`,
+      type: "bonus",
+      amountBDT: current.totalBDT,
+      status: "completed",
+      reference: createReference("REB"),
+      createdAt: now,
+      note: `Daily Rebate Claim (${current.date})`,
+    },
+    ...serverState.transactions,
+  ];
+  mockRebateClaims.unshift({
+    id: `reb-${Date.now()}`,
+    rebateDate: current.date,
+    slotBDT: current.slotBDT,
+    liveBDT: current.liveBDT,
+    sportsBDT: current.sportsBDT,
+    pokerBDT: current.pokerBDT,
+    fishBDT: current.fishBDT,
+    totalBDT: current.totalBDT,
+    createdAt: now,
+  });
+
+  return {
+    claimedBDT: current.totalBDT,
+    message: `৳${current.totalBDT.toFixed(2)} রিবেট সফলভাবে ক্লেইম হয়েছে!`,
+    balance: { ...serverState.balance },
+    summary: computeMockRebateSummary(),
   };
 }
 
@@ -1422,4 +2058,267 @@ export async function mockRegister(
   };
 
   return { ...mockProfileState };
+}
+
+// ---------------------------------------------------------------------------
+// 7-Day Progressive Daily Sign-In (Offline Mock Mirror)
+// ---------------------------------------------------------------------------
+
+interface MockCheckInRecord {
+  date: string;
+  streakDay: number;
+  claimedAt: string;
+}
+
+const MOCK_CHECKIN_SCHEDULE: ReadonlyArray<{
+  day: number;
+  label: string;
+  rewardBDT: number;
+  minDepositBDT: number;
+  minWagerBDT: number;
+  requirementText: string;
+}> = [
+  {
+    day: 1,
+    label: "Day 1",
+    rewardBDT: 5,
+    minDepositBDT: 100,
+    minWagerBDT: 0,
+    requirementText: "আজকে অন্তত ৳১০০ সম্পন্ন ডিপোজিট করুন",
+  },
+  {
+    day: 2,
+    label: "Day 2",
+    rewardBDT: 10,
+    minDepositBDT: 150,
+    minWagerBDT: 200,
+    requirementText: "আজকে অন্তত ৳১৫০ ডিপোজিট ও ৳২০০ ওয়েজার করুন",
+  },
+  {
+    day: 3,
+    label: "Day 3",
+    rewardBDT: 20,
+    minDepositBDT: 200,
+    minWagerBDT: 400,
+    requirementText: "আজকে অন্তত ৳২০০ ডিপোজিট ও ৳৪০০ ওয়েজার করুন",
+  },
+  {
+    day: 4,
+    label: "Day 4",
+    rewardBDT: 30,
+    minDepositBDT: 300,
+    minWagerBDT: 600,
+    requirementText: "আজকে অন্তত ৳৩০০ ডিপোজিট ও ৳৬০০ ওয়েজার করুন",
+  },
+  {
+    day: 5,
+    label: "Day 5",
+    rewardBDT: 50,
+    minDepositBDT: 500,
+    minWagerBDT: 1000,
+    requirementText: "আজকে অন্তত ৳৫০০ ডিপোজিট ও ৳১,০০০ ওয়েজার করুন",
+  },
+  {
+    day: 6,
+    label: "Day 6",
+    rewardBDT: 80,
+    minDepositBDT: 800,
+    minWagerBDT: 1500,
+    requirementText: "আজকে অন্তত ৳৮০০ ডিপোজিট ও ৳১,৫০০ ওয়েজার করুন",
+  },
+  {
+    day: 7,
+    label: "Day 7",
+    rewardBDT: 150,
+    minDepositBDT: 1000,
+    minWagerBDT: 2500,
+    requirementText: "মেগা ডে ৭! আজকে ৳১,০০০ ডিপোজিট ও ৳২,৫০০ ওয়েজার করুন",
+  },
+];
+
+const mockCheckInRecords: MockCheckInRecord[] = [];
+
+function toBdDateString(isoOrMs: string | number = Date.now()): string {
+  const ms = typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
+  const safeMs = Number.isFinite(ms) ? ms : Date.now();
+  return new Date(safeMs + 6 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function addDaysIso(dateIso: string, delta: number): string {
+  const d = new Date(`${dateIso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+function buildMockCheckInStatus(): DailyCheckInStatus {
+  const todayDate = toBdDateString();
+  const yesterdayDate = addDaysIso(todayDate, -1);
+
+  const sorted = [...mockCheckInRecords].sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+
+  let checkedInToday = false;
+  let streakResetNotice = false;
+  let currentStreak = 0;
+  let nextDay = 1;
+  const claimedMap = new Map<number, string>();
+
+  if (sorted.length > 0) {
+    const latest = sorted[0];
+    if (latest.date === todayDate) {
+      checkedInToday = true;
+      currentStreak = latest.streakDay;
+      nextDay = (latest.streakDay % 7) + 1;
+      const cycleStart = addDaysIso(todayDate, -(latest.streakDay - 1));
+      for (const rec of sorted) {
+        if (rec.date >= cycleStart) {
+          claimedMap.set(rec.streakDay, rec.claimedAt);
+        }
+      }
+    } else if (latest.date === yesterdayDate) {
+      if (latest.streakDay < 7) {
+        currentStreak = latest.streakDay;
+        nextDay = latest.streakDay + 1;
+        const cycleStart = addDaysIso(yesterdayDate, -(latest.streakDay - 1));
+        for (const rec of sorted) {
+          if (rec.date >= cycleStart) {
+            claimedMap.set(rec.streakDay, rec.claimedAt);
+          }
+        }
+      } else {
+        currentStreak = 0;
+        nextDay = 1;
+      }
+    } else {
+      streakResetNotice = true;
+      currentStreak = 0;
+      nextDay = 1;
+    }
+  }
+
+  let todayDepositBDT = 0;
+  let todayWagerBDT = 0;
+  for (const tx of serverState.transactions) {
+    if (tx.status !== "completed") continue;
+    if (toBdDateString(tx.createdAt) !== todayDate) continue;
+    if (tx.type === "deposit") todayDepositBDT += tx.amountBDT;
+    if (tx.type === "bet") todayWagerBDT += tx.amountBDT;
+  }
+  todayDepositBDT = Math.round(todayDepositBDT * 100) / 100;
+  todayWagerBDT = Math.round(todayWagerBDT * 100) / 100;
+
+  const activeTier = MOCK_CHECKIN_SCHEDULE[nextDay - 1];
+  const requiredDepositBDT = activeTier.minDepositBDT;
+  const requiredWagerBDT = activeTier.minWagerBDT;
+  const depositRemainingBDT = Math.max(0, requiredDepositBDT - todayDepositBDT);
+  const wagerRemainingBDT = Math.max(0, requiredWagerBDT - todayWagerBDT);
+
+  let blockingReason: string | null = null;
+  let canCheckInToday = false;
+
+  if (checkedInToday) {
+    blockingReason = "আজকের ডেইলি সাইন-ইন ইতিমধ্যে সম্পন্ন হয়েছে। আগামীকাল আবার আসুন।";
+  } else if (depositRemainingBDT > 0) {
+    blockingReason = `Day ${nextDay} সাইন-ইনের জন্য আজকে অন্তত ৳${requiredDepositBDT} সম্পন্ন ডিপোজিট প্রয়োজন (বর্তমান: ৳${todayDepositBDT}, বাকি: ৳${depositRemainingBDT})।`;
+  } else if (wagerRemainingBDT > 0) {
+    blockingReason = `Day ${nextDay} সাইন-ইনের জন্য আজকে অন্তত ৳${requiredWagerBDT} বেট/ওয়েজার প্রয়োজন (বর্তমান: ৳${todayWagerBDT}, বাকি: ৳${wagerRemainingBDT})।`;
+  } else {
+    canCheckInToday = true;
+  }
+
+  const days: CheckInDayTier[] = MOCK_CHECKIN_SCHEDULE.map((tier) => {
+    const claimedAt = claimedMap.get(tier.day) ?? null;
+    let status: CheckInDayStatus;
+    if (claimedAt) {
+      status = "claimed";
+    } else if (!checkedInToday && tier.day === nextDay) {
+      status = canCheckInToday ? "claimable" : "incomplete";
+    } else {
+      status = "locked";
+    }
+    return {
+      day: tier.day,
+      label: tier.label,
+      rewardBDT: tier.rewardBDT,
+      minDepositBDT: tier.minDepositBDT,
+      minWagerBDT: tier.minWagerBDT,
+      requirementText: tier.requirementText,
+      status,
+      claimedAt,
+    };
+  });
+
+  return {
+    todayDate,
+    currentStreak,
+    nextDay,
+    checkedInToday,
+    canCheckInToday,
+    streakResetNotice,
+    todayDepositBDT,
+    todayWagerBDT,
+    requiredDepositBDT,
+    requiredWagerBDT,
+    depositRemainingBDT,
+    wagerRemainingBDT,
+    blockingReason,
+    days,
+  };
+}
+
+export async function getDailyCheckInStatus(): Promise<DailyCheckInStatus> {
+  await simulateLatency(90, 160);
+  return buildMockCheckInStatus();
+}
+
+export async function claimDailyCheckIn(): Promise<DailyCheckInClaimResult> {
+  await simulateLatency(140, 240);
+  const current = buildMockCheckInStatus();
+  if (current.checkedInToday) {
+    throw new Error("আজকের ডেইলি সাইন-ইন ইতিমধ্যে সম্পন্ন হয়েছে।");
+  }
+  if (!current.canCheckInToday) {
+    throw new Error(
+      current.blockingReason || "আজকের ডেইলি সাইন-ইনের শর্ত এখনো পূরণ হয়নি।"
+    );
+  }
+
+  const targetDay = current.nextDay;
+  const tier = MOCK_CHECKIN_SCHEDULE[targetDay - 1];
+  const now = new Date().toISOString();
+
+  serverState.balance = {
+    ...serverState.balance,
+    availableBDT: Math.round((serverState.balance.availableBDT + tier.rewardBDT) * 100) / 100,
+    lastSyncedAt: now,
+  };
+
+  serverState.transactions = [
+    {
+      id: `tx-chk-${++serverState.txSequence}`,
+      type: "bonus",
+      amountBDT: tier.rewardBDT,
+      status: "completed",
+      reference: createReference("CHK"),
+      createdAt: now,
+      note: `Daily Sign-In Day ${targetDay} Reward`,
+    },
+    ...serverState.transactions,
+  ];
+
+  mockCheckInRecords.push({
+    date: current.todayDate,
+    streakDay: targetDay,
+    claimedAt: now,
+  });
+
+  const updatedStatus = buildMockCheckInStatus();
+  return {
+    claimedDay: targetDay,
+    rewardBDT: tier.rewardBDT,
+    message: `Day ${targetDay} সাইন-ইন সফল! আপনার ওয়ালেটে ৳${tier.rewardBDT} বোনাস যোগ হয়েছে।`,
+    balance: { ...serverState.balance },
+    status: updatedStatus,
+  };
 }

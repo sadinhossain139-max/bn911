@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getCaptcha, register } from "@/lib/api";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import type { CaptchaChallenge } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -232,7 +234,22 @@ export default function RegisterPage() {
 
   return (
     <Card glow className="shadow-xl shadow-slate-900/10">
-      <CardHeader className="space-y-1.5 pb-4">
+      <CardHeader className="space-y-2 pb-4 text-center">
+        <div className="bn-logo-glow mx-auto mb-1 flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl shadow-lg">
+          <AssetImage
+            src={CUSTOM_ASSETS.SITE_LOGO}
+            alt="BN911"
+            width={72}
+            height={72}
+            eager
+            className="h-full w-full object-cover"
+            fallback={
+              <span className="font-display text-lg font-black text-[#F5B82E]">
+                BN911
+              </span>
+            }
+          />
+        </div>
         <CardTitle className="text-2xl">নতুন BN911 অ্যাকাউন্ট খুলুন</CardTitle>
         <CardDescription>
           শুধু মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে ৩০ সেকেন্ডে অ্যাকাউন্ট তৈরি করুন —

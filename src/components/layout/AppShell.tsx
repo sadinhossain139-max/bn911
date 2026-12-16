@@ -43,12 +43,21 @@ export function AppShell({ children }: AppShellProps) {
   const isEmeraldRoute =
     pathname === "/" ||
     pathname.startsWith("/promotions") ||
-    pathname.startsWith("/referral") ||
     pathname.startsWith("/vip");
 
   const isRgRoute = pathname.startsWith("/responsible-gaming");
+  const isDedicatedSubpage =
+    pathname === "/deposit" ||
+    pathname === "/withdraw" ||
+    pathname === "/rebate" ||
+    pathname === "/wallet" ||
+    pathname === "/account" ||
+    pathname === "/report" ||
+    pathname === "/security" ||
+    pathname === "/referral";
+
   const hasCustomMobileHeader =
-    pathname === "/profile" || pathname === "/rewards";
+    pathname === "/profile" || pathname === "/rewards" || isDedicatedSubpage;
 
   const depositModalOpen = useAppStore((state) => state.depositModalOpen);
   const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
@@ -184,14 +193,14 @@ export function AppShell({ children }: AppShellProps) {
       {!isRgRoute ? (
         <>
           <NoticeBoardModal />
-          <SurpriseBonusFab />
+          {!isDedicatedSubpage ? <SurpriseBonusFab /> : null}
           <LuckyWheelModal />
         </>
       ) : null}
 
       <Toaster />
 
-      <AIAssistantWidget />
+      {!isDedicatedSubpage ? <AIAssistantWidget /> : null}
     </div>
   );
 }

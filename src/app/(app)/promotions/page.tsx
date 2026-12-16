@@ -132,21 +132,27 @@ export default function PromotionsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="cyan" className="uppercase tracking-wider">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            BN911 রিওয়ার্ডস
-          </Badge>
-          <Badge variant="muted">BDT (৳) সিঙ্গেল কারেন্সি</Badge>
+      <section className="relative overflow-hidden rounded-card border border-[#0F5E59] bg-gradient-to-br from-[#0A4B47] via-[#063634] to-[#042624] p-5 shadow-md sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#F5B82E]/10 blur-3xl"
+        />
+        <div className="relative z-10 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="cyan" className="uppercase tracking-wider">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              BN911 রিওয়ার্ডস
+            </Badge>
+            <Badge variant="muted">BDT (৳) সিঙ্গেল কারেন্সি</Badge>
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            প্রমোশন ও বোনাস
+          </h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            স্বচ্ছ ওয়েজারিং শর্ত, ন্যূনতম ডিপোজিট এবং স্পষ্ট নিয়মাবলীসহ সকল BDT বোনাস অফার।
+          </p>
         </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          প্রমোশন ও বোনাস
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          স্বচ্ছ ওয়েজারিং শর্ত, ন্যূনতম ডিপোজিট এবং স্পষ্ট নিয়মাবলীসহ সকল BDT বোনাস অফার।
-        </p>
-      </div>
+      </section>
 
       {/* Self-exclusion calm notice */}
       {isSelfExcluded ? (

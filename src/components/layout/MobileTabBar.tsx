@@ -289,7 +289,7 @@ export function MobileTabBar({
                   onClick={onCloseDrawer}
                   className="flex items-center gap-2"
                 >
-                  <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground shadow-sm">
+                  <span className="bn-logo-glow relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl text-primary-foreground">
                     <AssetImage
                       src={CUSTOM_ASSETS.SITE_LOGO}
                       alt="BN911"

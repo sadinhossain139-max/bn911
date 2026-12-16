@@ -4,111 +4,64 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
+  Calendar,
   CheckCircle2,
-  Clock,
-  Dices,
-  Eye,
-  EyeOff,
-  Gift,
-  Lock,
-  Plus,
+  ChevronDown,
+  Copy,
   RefreshCw,
-  RotateCcw,
-  ShieldCheck,
-  Trophy,
-  Wallet,
 } from "lucide-react";
 
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/common/DataTable";
+import { EmptyInboxState } from "@/components/common/EmptyInboxState";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { Badge } from "@/components/ui/badge";
+import { SubpageHeader } from "@/components/layout/SubpageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { WithdrawModal } from "@/components/wallet/WithdrawModal";
-import { getTransactions } from "@/lib/api";
-import type {
-  PaymentMethod,
-  Transaction,
-  TransactionStatus,
-  TransactionType,
-} from "@/lib/types";
+import { IS_LIVE_API, getTransactions } from "@/lib/api";
+import type { Transaction, TransactionType } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-const METHOD_LABELS: Record<PaymentMethod, string> = {
-  bkash: "bKash",
-  nagad: "Nagad",
-  rocket: "Rocket",
-  bank: "Bank",
-  card: "Card",
-  crypto: "Crypto",
-};
+type DateRangeKey = "today" | "yesterday" | "7d" | "30d" | "all";
 
 const TYPE_OPTIONS: Array<{ value: TransactionType | "all"; label: string }> = [
-  { value: "all", label: "সব ধরন" },
-  { value: "deposit", label: "ডিপোজিট" },
-  { value: "withdraw", label: "উত্তোলন" },
-  { value: "bet", label: "বেট" },
-  { value: "win", label: "জয়" },
-  { value: "bonus", label: "বোনাস" },
+  { value: "all", label: "All" },
+  { value: "deposit", label: "Deposit" },
+  { value: "withdraw", label: "Withdraw" },
+  { value: "bonus", label: "Bonus" },
+  { value: "bet", label: "Bet" },
+  { value: "win", label: "Win" },
 ];
 
-const STATUS_OPTIONS: Array<{
-  value: TransactionStatus | "all";
-  label: string;
-}> = [
-  { value: "all", label: "সব স্ট্যাটাস" },
-  { value: "completed", label: "সম্পন্ন" },
-  { value: "pending", label: "অপেক্ষমাণ" },
-  { value: "processing", label: "প্রসেসিং" },
-  { value: "failed", label: "ব্যর্থ" },
-];
+const TYPE_LABELS_BN: Record<TransactionType, string> = {
+  deposit: "ডিপোজিট",
+  withdraw: "উত্তোলন",
+  bet: "বেট",
+  win: "জয়",
+  bonus: "বোনাস",
+};
 
-function TypeCell({ type }: { type: TransactionType }) {
-  switch (type) {
-    case "deposit":
-      return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-success">
-          <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          ডিপোজিট
-        </span>
-      );
-    case "withdraw":
-      return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-          <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          উত্তোলন
-        </span>
-      );
-    case "win":
-      return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          জয়
-        </span>
-      );
-    case "bonus":
-      return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-gold">
-          <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-          বোনাস
-        </span>
-      );
-    case "bet":
-      return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
-          <Dices className="h-3.5 w-3.5" aria-hidden="true" />
-          বেট
-        </span>
-      );
+function formatRangeBadge(range: DateRangeKey): string {
+  const nowBd = new Date(Date.now() + 6 * 3600 * 1000);
+  const fmt = (d: Date) =>
+    `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`;
+
+  if (range === "yesterday") {
+    const y = new Date(nowBd.getTime() - 86400000);
+    return `${fmt(y)} - ${fmt(y)}`;
   }
+  if (range === "7d") {
+    const s = new Date(nowBd.getTime() - 6 * 86400000);
+    return `${fmt(s)} - ${fmt(nowBd)}`;
+  }
+  if (range === "30d") {
+    const s = new Date(nowBd.getTime() - 29 * 86400000);
+    return `${fmt(s)} - ${fmt(nowBd)}`;
+  }
+  if (range === "all") {
+    return "All Dates";
+  }
+  return `${fmt(nowBd)} - ${fmt(nowBd)}`;
 }
 
 function formatDateTime(iso: string): string {
@@ -122,406 +75,124 @@ function formatDateTime(iso: string): string {
   }).format(date);
 }
 
-function WalletContent() {
+function WalletHistoryContent() {
   const searchParams = useSearchParams();
-
-  const balance = useAppStore((state) => state.balance);
-  const hideBalance = useAppStore((state) => state.hideBalance);
-  const toggleHideBalance = useAppStore((state) => state.toggleHideBalance);
-  const syncBalanceFromServer = useAppStore(
-    (state) => state.syncBalanceFromServer
-  );
-  const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
-  const user = useAppStore((state) => state.user);
-  const setKycStatus = useAppStore((state) => state.setKycStatus);
-
-  const [withdrawOpen, setWithdrawOpen] = React.useState(false);
-  const [refreshing, setRefreshing] = React.useState(false);
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const balance = useAppStore((s) => s.balance);
+  const syncBalanceFromServer = useAppStore((s) => s.syncBalanceFromServer);
 
   const [typeFilter, setTypeFilter] = React.useState<TransactionType | "all">(
     "all"
   );
-  const [statusFilter, setStatusFilter] = React.useState<
-    TransactionStatus | "all"
-  >("all");
+  const [rangeFilter, setRangeFilter] = React.useState<DateRangeKey>("today");
+  const [dateMenuOpen, setDateMenuOpen] = React.useState(false);
   const [page, setPage] = React.useState(1);
 
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
   const [totalTx, setTotalTx] = React.useState(0);
   const [totalPages, setTotalPages] = React.useState(1);
-  const [loadingTx, setLoadingTx] = React.useState(true);
-  const [ledgerVersion, setLedgerVersion] = React.useState(0);
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  // Handle ?tab=deposit / ?tab=withdraw and ?type=deposit / ?type=withdraw deep links cleanly
   React.useEffect(() => {
-    const tab = searchParams.get("tab");
     const typeParam = searchParams.get("type");
-    if (tab === "deposit") {
-      setDepositModalOpen(true);
-    } else if (tab === "withdraw") {
-      setWithdrawOpen(true);
-    }
-    if (typeParam === "deposit" || typeParam === "withdraw") {
+    if (
+      typeParam === "deposit" ||
+      typeParam === "withdraw" ||
+      typeParam === "bonus" ||
+      typeParam === "bet" ||
+      typeParam === "win"
+    ) {
       setTypeFilter(typeParam);
+      setRangeFilter("all");
       setPage(1);
     }
-  }, [searchParams, setDepositModalOpen]);
+  }, [searchParams]);
 
-  // Reset to page 1 when filters change
-  React.useEffect(() => {
-    setPage(1);
-  }, [typeFilter, statusFilter]);
-
-  // Auto-refresh ledger page 1 whenever balance.lastSyncedAt updates (e.g. from global DepositModal)
-  React.useEffect(() => {
-    setPage(1);
-    setLedgerVersion((v) => v + 1);
-  }, [balance.lastSyncedAt]);
-
-  // Fetch paginated transactions
-  React.useEffect(() => {
-    let active = true;
-    setLoadingTx(true);
-
-    // Production note: this maps to an indexed PostgreSQL pagination query
-    // scoped to the authenticated player's immutable ledger.
-    void getTransactions({
-      type: typeFilter,
-      status: statusFilter,
-      page,
-      pageSize: 10,
-    }).then((res) => {
-      if (!active) return;
+  const loadLedger = React.useCallback(async () => {
+    if (IS_LIVE_API && !isAuthenticated) {
+      setTransactions([]);
+      setTotalTx(0);
+      setTotalPages(1);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await getTransactions({
+        type: typeFilter,
+        range: rangeFilter,
+        page,
+        pageSize: 15,
+      });
       setTransactions(res.items);
       setTotalTx(res.total);
       setTotalPages(res.totalPages);
-      setLoadingTx(false);
-    });
+    } catch {
+      setTransactions([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated, typeFilter, rangeFilter, page]);
 
-    return () => {
-      active = false;
-    };
-  }, [typeFilter, statusFilter, page, ledgerVersion]);
+  React.useEffect(() => {
+    void loadLedger();
+  }, [loadLedger, balance.lastSyncedAt]);
 
-  const handleManualRefresh = async () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
-    await syncBalanceFromServer();
-    setLedgerVersion((v) => v + 1);
-    setRefreshing(false);
-    toast({
-      title: "Wallet synced",
-      description: "Latest BDT balance and transaction ledger loaded.",
-      variant: "info",
-      durationMs: 2200,
-    });
+    try {
+      await Promise.all([syncBalanceFromServer(), loadLedger()]);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  const handleStartKyc = () => {
-    setKycStatus("pending");
-    toast({
-      title: "KYC verification submitted",
-      description:
-        "Your demo identity verification is now under review (24–48h).",
-      variant: "info",
-    });
+  const handleCopyRef = async (ref: string) => {
+    try {
+      await navigator.clipboard.writeText(ref);
+      toast({ title: "রেফারেন্স কপি হয়েছে", description: ref, variant: "success" });
+    } catch {
+      toast({ title: "Reference", description: ref, variant: "info" });
+    }
   };
 
-  const handleResetFilters = () => {
-    setTypeFilter("all");
-    setStatusFilter("all");
-    setPage(1);
+  const cycleRange = () => {
+    setDateMenuOpen((prev) => !prev);
   };
-
-  const hasActiveFilters = typeFilter !== "all" || statusFilter !== "all";
-
-  const columns: DataTableColumn<Transaction>[] = React.useMemo(
-    () => [
-      {
-        key: "createdAt",
-        header: "তারিখ ও সময়",
-        cell: (tx) => (
-          <span className="font-numeric text-xs text-muted-foreground">
-            {formatDateTime(tx.createdAt)}
-          </span>
-        ),
-      },
-      {
-        key: "type",
-        header: "ধরন",
-        cell: (tx) => <TypeCell type={tx.type} />,
-      },
-      {
-        key: "method",
-        header: "মেথড / নোট",
-        cell: (tx) => (
-          <div className="flex items-center gap-2">
-            {tx.method ? (
-              <Badge variant="outline" className="text-[11px]">
-                {METHOD_LABELS[tx.method]}
-              </Badge>
-            ) : null}
-            <span className="max-w-[220px] truncate text-xs text-muted-foreground">
-              {tx.note ?? "—"}
-            </span>
-          </div>
-        ),
-      },
-      {
-        key: "reference",
-        header: "রেফারেন্স",
-        cell: (tx) => (
-          <code className="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-foreground/85">
-            {tx.reference}
-          </code>
-        ),
-      },
-      {
-        key: "amountBDT",
-        header: "পরিমাণ (BDT)",
-        headerClassName: "text-right",
-        className: "text-right",
-        cell: (tx) => {
-          const isCredit =
-            tx.type === "deposit" || tx.type === "win" || tx.type === "bonus";
-          return (
-            <span
-              className={cn(
-                "font-numeric font-semibold",
-                isCredit ? "text-success" : "text-foreground"
-              )}
-            >
-              {isCredit ? "+" : "-"}
-              {formatBDT(tx.amountBDT)}
-            </span>
-          );
-        },
-      },
-      {
-        key: "status",
-        header: "স্ট্যাটাস",
-        headerClassName: "text-right",
-        className: "text-right",
-        cell: (tx) => <StatusBadge status={tx.status} />,
-      },
-    ],
-    []
-  );
-
-  const mask = (amount: number) =>
-    hideBalance ? "৳ ••••••" : formatBDT(amount);
 
   return (
-    <div className="space-y-6">
-      {/* Header Row */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            ওয়ালেট ও লেনদেন
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant="cyan" className="gap-1">
-              <Wallet className="h-3 w-3" aria-hidden="true" />
-              সার্ভার-সিঙ্ক সিমলেস ওয়ালেট (BDT)
-            </Badge>
-            <span className="font-numeric inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              সিঙ্কড {formatDateTime(balance.lastSyncedAt)}
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleManualRefresh()}
-              disabled={refreshing}
-              aria-label="ব্যালেন্স রিফ্রেশ করুন"
-              className="inline-flex items-center gap-1 rounded-btn px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-elevated"
-            >
-              <RefreshCw
-                className={cn("h-3 w-3", refreshing && "animate-spin")}
-                aria-hidden="true"
-              />
-              রিফ্রেশ
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setDepositModalOpen(true)}
+    <div className="min-h-[100dvh] bg-white pb-24 text-slate-900">
+      <SubpageHeader
+        title="Transaction History"
+        backHref="/profile"
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            aria-label="Refresh transactions"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F5B82E] hover:bg-white/10"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            ডিপোজিট
-          </Button>
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => setWithdrawOpen(true)}
-          >
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            উত্তোলন
-          </Button>
-        </div>
-      </div>
+            <RefreshCw
+              className={cn("h-4 w-4", refreshing && "animate-spin")}
+              aria-hidden="true"
+            />
+          </button>
+        }
+      />
 
-      {/* KYC Status Banner */}
-      {user ? (
-        user.kycStatus === "unverified" ? (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-primary/35 bg-primary/10 px-4 py-3.5 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <ShieldCheck
-                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-foreground">
-                    পরিচয় যাচাই (KYC) সম্পন্ন করুন
-                  </p>
-                  <StatusBadge status="unverified" />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  বড় অ্যামাউন্ট ও দ্রুত BDT উত্তোলনের জন্য আপনার NID বা পাসপোর্ট যাচাই করুন।
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleStartKyc}
-              className="shrink-0"
-            >
-              ভেরিফিকেশন শুরু করুন
-            </Button>
-          </div>
-        ) : user.kycStatus === "pending" ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-gold/30 bg-gold/10 px-4 py-3 text-xs">
-            <div className="flex items-center gap-2.5">
-              <StatusBadge status="pending" />
-              <span className="text-foreground">
-                আপনার পরিচয়পত্র যাচাইয়ের অধীনে রয়েছে। সাধারণত{" "}
-                <strong className="font-semibold">২৪–৪৮ ঘণ্টার</strong> মধ্যে অনুমোদন সম্পন্ন হয়।
-              </span>
-            </div>
-            <Link
-              href="/support"
-              className="font-medium text-gold hover:underline"
-            >
-              সাপোর্টে যোগাযোগ করুন
-            </Link>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3 rounded-card border border-success/30 bg-success/10 px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <CheckCircle2
-                className="h-4 w-4 text-success"
-                aria-hidden="true"
-              />
-              <span className="font-medium text-foreground">
-                পরিচয় ভেরিফাইড — সম্পূর্ণ BDT উত্তোলন সীমা চালু আছে।
-              </span>
-            </div>
-            <StatusBadge status="verified" />
-          </div>
-        )
-      ) : null}
-
-      {/* 3-Column Balance Summary Cards */}
-      <section
-        aria-label="ওয়ালেট ব্যালেন্স"
-        className="grid grid-cols-1 gap-4 md:grid-cols-3"
-      >
-        {/* Available Balance */}
-        <Card className="border-primary/35 bg-gradient-to-br from-primary/15 via-card to-card">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                উপলব্ধ ব্যালেন্স
-              </span>
-              <button
-                type="button"
-                onClick={toggleHideBalance}
-                aria-label={
-                  hideBalance ? "ব্যালেন্স দেখুন" : "ব্যালেন্স লুকান"
-                }
-                aria-pressed={hideBalance}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-btn border border-border bg-elevated/80 text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {hideBalance ? (
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            <p className="font-numeric mt-2 text-3xl font-bold tracking-tight text-foreground">
-              {mask(balance.availableBDT)}
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              খেলা ও উত্তোলনের জন্য প্রস্তুত
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Bonus Balance */}
-        <Card className="border-gold/35 bg-gradient-to-br from-gold/15 via-card to-card">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gold">
-                বোনাস ব্যালেন্স
-              </span>
-              <Gift className="h-4 w-4 text-gold" aria-hidden="true" />
-            </div>
-            <p className="font-numeric mt-2 text-3xl font-bold tracking-tight text-gold">
-              {mask(balance.bonusBDT)}
-            </p>
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>প্রমোশন ওয়েজারিং প্রযোজ্য</span>
-              <Link
-                href="/promotions"
-                className="shrink-0 font-medium text-gold hover:underline"
-              >
-                প্রমোশন দেখুন
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Locked / In-Play Balance */}
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                লকড / ইন-প্লে
-              </span>
-              <Lock
-                className="h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </div>
-            <p className="font-numeric mt-2 text-3xl font-bold tracking-tight text-foreground">
-              {mask(balance.lockedBDT)}
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              চলমান গেম রাউন্ড চলাকালীন হোল্ড করা ব্যালেন্স
-            </p>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Paginated Transaction History Ledger */}
-      <section aria-label="লেনদেন ইতিহাস" className="space-y-4">
-        <div className="flex flex-col justify-between gap-3 rounded-card border border-border bg-card/80 p-3.5 sm:flex-row sm:items-center sm:p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="tx-type-filter" className="sr-only">
-              ধরন অনুযায়ী ফিল্টার
-            </label>
+      {/* Top Filter Chips Bar */}
+      <div className="border-b border-slate-100 bg-white px-3 py-2.5">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+          <div className="relative">
             <select
-              id="tx-type-filter"
+              aria-label="Filter transaction type"
               value={typeFilter}
-              onChange={(e) =>
-                setTypeFilter(e.target.value as TransactionType | "all")
-              }
-              className="h-9 rounded-btn border border-border bg-elevated px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              onChange={(e) => {
+                setTypeFilter(e.target.value as TransactionType | "all");
+                setPage(1);
+              }}
+              className="h-8 appearance-none rounded-lg bg-[#EEF1F5] pl-3 pr-7 text-xs font-semibold text-slate-700 focus:outline-none"
             >
               {TYPE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -529,89 +200,228 @@ function WalletContent() {
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+          </div>
 
-            <label htmlFor="tx-status-filter" className="sr-only">
-              স্ট্যাটাস অনুযায়ী ফিল্টার
-            </label>
-            <select
-              id="tx-status-filter"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as TransactionStatus | "all")
-              }
-              className="h-9 rounded-btn border border-border bg-elevated px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          <button
+            type="button"
+            onClick={() => {
+              setRangeFilter("today");
+              setPage(1);
+              setDateMenuOpen(false);
+            }}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors",
+              rangeFilter === "today"
+                ? "bg-[#2D8CF0] text-white shadow-sm"
+                : "bg-[#EEF1F5] text-slate-700 hover:bg-slate-200"
+            )}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Today
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={cycleRange}
+              className={cn(
+                "font-numeric inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+                rangeFilter !== "today"
+                  ? "bg-[#2D8CF0]/10 text-[#2D8CF0] ring-1 ring-[#2D8CF0]/30"
+                  : "bg-[#EEF1F5] text-slate-600"
+              )}
             >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatRangeBadge(rangeFilter)}
+            </button>
 
-            {hasActiveFilters ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleResetFilters}
-                className="h-9 px-2.5 text-xs text-primary hover:text-primary"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                ফিল্টার রিসেট
-              </Button>
+            {dateMenuOpen ? (
+              <div className="absolute left-0 top-10 z-30 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                {(
+                  [
+                    { key: "today", label: "Today" },
+                    { key: "yesterday", label: "Yesterday" },
+                    { key: "7d", label: "Last 7 Days" },
+                    { key: "30d", label: "Last 30 Days" },
+                    { key: "all", label: "All History" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      setRangeFilter(item.key);
+                      setPage(1);
+                      setDateMenuOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold",
+                      rangeFilter === item.key
+                        ? "bg-[#2D8CF0]/10 text-[#2D8CF0]"
+                        : "text-slate-700 hover:bg-slate-100"
+                    )}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
             ) : null}
           </div>
 
-          <p className="font-numeric text-xs text-muted-foreground">
-            {loadingTx
-              ? "লেনদেন লোড হচ্ছে..."
-              : `মোট ${totalTx} টি লেনদেন`}
-          </p>
+          <div className="ml-auto flex items-center gap-1.5">
+            <Link
+              href="/deposit"
+              className="rounded-lg bg-[#0B4F4C] px-2.5 py-1 text-[11px] font-bold text-[#F5B82E]"
+            >
+              + Deposit
+            </Link>
+            <Link
+              href="/withdraw"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700"
+            >
+              Withdraw
+            </Link>
+          </div>
         </div>
-
-        <DataTable<Transaction>
-          columns={columns}
-          data={transactions}
-          rowKey={(tx) => tx.id}
-          loading={loadingTx}
-          skeletonRows={8}
-          emptyTitle="কোনো লেনদেন পাওয়া যায়নি"
-          emptyDescription="ফিল্টার পরিবর্তন করুন অথবা নতুন ডিপোজিট করলে এখানে দেখতে পাবেন।"
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      </section>
-
-      <WithdrawModal
-        open={withdrawOpen}
-        onClose={() => setWithdrawOpen(false)}
-        onSuccess={() => {
-          setPage(1);
-          setLedgerVersion((v) => v + 1);
-        }}
-      />
-    </div>
-  );
-}
-
-function WalletFallback() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-10 w-64" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Skeleton className="h-32 w-full rounded-card" />
-        <Skeleton className="h-32 w-full rounded-card" />
-        <Skeleton className="h-32 w-full rounded-card" />
       </div>
-      <Skeleton className="h-80 w-full rounded-card" />
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-3xl px-3 py-4">
+        {loading ? (
+          <div className="space-y-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : transactions.length === 0 ? (
+          <div className="space-y-3">
+            <EmptyInboxState
+              label="No data"
+              subtitle={
+                rangeFilter === "today"
+                  ? "আজকে এখনো কোনো লেনদেন হয়নি — উপরে তারিখ পরিবর্তন করে পূর্বের রেকর্ড দেখতে পারেন।"
+                  : "নির্বাচিত ফিল্টারে কোনো লেনদেন পাওয়া যায়নি।"
+              }
+            />
+            {rangeFilter !== "all" ? (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setRangeFilter("all");
+                    setPage(1);
+                  }}
+                >
+                  সকল লেনদেন দেখুন
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {transactions.map((tx) => {
+              const isCredit =
+                tx.type === "deposit" || tx.type === "win" || tx.type === "bonus";
+              return (
+                <div
+                  key={tx.id}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-900">
+                          {TYPE_LABELS_BN[tx.type]}
+                        </span>
+                        {tx.method ? (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                            {tx.method}
+                          </span>
+                        ) : null}
+                        <StatusBadge status={tx.status} />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyRef(tx.reference)}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800"
+                      >
+                        <span className="font-numeric">{tx.reference}</span>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="text-right">
+                      <p
+                        className={cn(
+                          "font-numeric text-sm font-extrabold",
+                          isCredit ? "text-emerald-600" : "text-slate-900"
+                        )}
+                      >
+                        {isCredit ? "+" : "-"}
+                        {formatBDT(tx.amountBDT)}
+                      </p>
+                      <p className="text-[10.5px] text-slate-400">
+                        {formatDateTime(tx.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {tx.note || tx.externalTrxId ? (
+                    <p className="mt-2 truncate border-t border-slate-100 pt-1.5 text-[11px] text-slate-500">
+                      {tx.note}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+
+            {totalPages > 1 ? (
+              <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
+                <span>
+                  মোট {totalTx}টি • পৃষ্ঠা {page}/{totalPages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 export default function WalletPage() {
   return (
-    <React.Suspense fallback={<WalletFallback />}>
-      <WalletContent />
+    <React.Suspense
+      fallback={
+        <div className="min-h-[100dvh] bg-white p-4">
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
+      }
+    >
+      <WalletHistoryContent />
     </React.Suspense>
   );
 }

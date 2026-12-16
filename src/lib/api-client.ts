@@ -6,6 +6,9 @@ import type {
   CaptchaChallenge,
   CrashBet,
   CrashRound,
+  DailyCheckInClaimResult,
+  DailyCheckInStatus,
+  EWalletListResponse,
   Game,
   GameCategory,
   GameSession,
@@ -19,15 +22,20 @@ import type {
   PaymentChannel,
   PaymentChannelAccountType,
   PaymentMethod,
+  PersonalReportResponse,
   Promotion,
   Provider,
+  RebateClaimResult,
+  RebateSummary,
   ReferralSummary,
   ResponsibleGamingSettings,
   SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
+  UserEWallet,
   UserProfile,
+  VerificationSendResponse,
   VipTier,
   WalletBalance,
 } from "./types";
@@ -388,12 +396,18 @@ export async function liveGetBalance(): Promise<WalletBalance> {
 export async function liveGetTransactions(params?: {
   type?: TransactionType | "all";
   status?: TransactionStatus | "all";
+  range?: "today" | "yesterday" | "7d" | "30d" | "all";
+  startDate?: string;
+  endDate?: string;
   page?: number;
   pageSize?: number;
 }): Promise<PaginatedResponse<Transaction>> {
   const qs = new URLSearchParams();
   if (params?.type) qs.set("type", params.type);
   if (params?.status) qs.set("status", params.status);
+  if (params?.range) qs.set("range", params.range);
+  if (params?.startDate) qs.set("startDate", params.startDate);
+  if (params?.endDate) qs.set("endDate", params.endDate);
   if (params?.page) qs.set("page", String(params.page));
   if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
@@ -410,6 +424,7 @@ export async function liveCreateDeposit(payload: {
   channelId?: string;
   senderAccount?: string;
   trxId?: string;
+  promotionId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
     "/api/v1/wallet/deposit",
@@ -424,6 +439,7 @@ export async function liveCreateDeposit(payload: {
         senderAccount: payload.senderAccount || payload.accountRef,
         accountRef: payload.accountRef || payload.senderAccount,
         trxId: payload.trxId || undefined,
+        promotionId: payload.promotionId || undefined,
       },
     }
   );
@@ -432,7 +448,8 @@ export async function liveCreateDeposit(payload: {
 export async function liveCreateWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  ewalletId?: string;
   withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return apiRequest<{ transaction: Transaction; balance: WalletBalance }>(
@@ -442,6 +459,36 @@ export async function liveCreateWithdraw(payload: {
       auth: true,
       headers: { "Idempotency-Key": createIdempotencyKey("wdr") },
       body: payload,
+    }
+  );
+}
+
+export async function liveGetBoundEWallets(): Promise<EWalletListResponse> {
+  return apiRequest<EWalletListResponse>("/api/v1/wallet/ewallets", {
+    auth: true,
+  });
+}
+
+export async function liveCreateBoundEWallet(payload: {
+  method: MfsMethod;
+  accountNumber: string;
+  accountName: string;
+}): Promise<UserEWallet> {
+  return apiRequest<UserEWallet>("/api/v1/wallet/ewallets", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveDeleteBoundEWallet(
+  ewalletId: string
+): Promise<{ deleted: boolean }> {
+  return apiRequest<{ deleted: boolean }>(
+    `/api/v1/wallet/ewallets/${encodeURIComponent(ewalletId)}`,
+    {
+      method: "DELETE",
+      auth: true,
     }
   );
 }
@@ -826,12 +873,17 @@ export async function liveGetAdminUsers(params?: {
 }
 
 // ---------------------------------------------------------------------------
-// Profile, Withdrawal Password & Bet History
+// Profile, Security Center, Personal Report & Bet History
 // ---------------------------------------------------------------------------
 
 export async function liveUpdateProfile(payload: {
   displayName?: string;
   email?: string;
+  withdrawerName?: string;
+  facebookId?: string;
+  googleAccount?: string;
+  whatsappNumber?: string;
+  phone?: string;
 }): Promise<UserProfile> {
   return apiRequest<UserProfile>("/api/v1/profile/me", {
     method: "PATCH",
@@ -855,6 +907,59 @@ export async function liveSetWithdrawPassword(payload: {
   );
 }
 
+export async function liveChangeLoginPassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/api/v1/profile/change-password", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveSendVerificationCode(payload: {
+  channel: "phone" | "email";
+  target?: string;
+}): Promise<VerificationSendResponse> {
+  return apiRequest<VerificationSendResponse>(
+    "/api/v1/profile/verification/send",
+    {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }
+  );
+}
+
+export async function liveConfirmVerificationCode(payload: {
+  channel: "phone" | "email";
+  code: string;
+}): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/v1/profile/verification/confirm", {
+    method: "POST",
+    auth: true,
+    body: payload,
+  });
+}
+
+export async function liveGetPersonalReport(params?: {
+  range?: "today" | "yesterday" | "7d" | "custom";
+  startDate?: string;
+  endDate?: string;
+}): Promise<PersonalReportResponse> {
+  const qs = new URLSearchParams();
+  if (params?.range) qs.set("range", params.range);
+  if (params?.startDate) qs.set("startDate", params.startDate);
+  if (params?.endDate) qs.set("endDate", params.endDate);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<PersonalReportResponse>(
+    `/api/v1/profile/personal-report${suffix}`,
+    { auth: true }
+  );
+}
+
 export async function liveGetBetHistory(params?: {
   page?: number;
   pageSize?: number;
@@ -866,6 +971,36 @@ export async function liveGetBetHistory(params?: {
   if (params?.type) qs.set("type", params.type);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return apiRequest<BetHistoryResponse>(`/api/v1/profile/bet-history${suffix}`, {
+    auth: true,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Daily Check-In & Rebate Rewards
+// ---------------------------------------------------------------------------
+
+export async function liveGetDailyCheckInStatus(): Promise<DailyCheckInStatus> {
+  return apiRequest<DailyCheckInStatus>("/api/v1/rewards/checkin", {
+    auth: true,
+  });
+}
+
+export async function liveClaimDailyCheckIn(): Promise<DailyCheckInClaimResult> {
+  return apiRequest<DailyCheckInClaimResult>("/api/v1/rewards/checkin", {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function liveGetRebateSummary(): Promise<RebateSummary> {
+  return apiRequest<RebateSummary>("/api/v1/rewards/rebate", {
+    auth: true,
+  });
+}
+
+export async function liveClaimRebate(): Promise<RebateClaimResult> {
+  return apiRequest<RebateClaimResult>("/api/v1/rewards/rebate/claim", {
+    method: "POST",
     auth: true,
   });
 }

@@ -54,7 +54,7 @@ export default function VipClubPage() {
       {/* Player VIP Status Hero Card */}
       <section
         aria-label="Current VIP status"
-        className="relative overflow-hidden rounded-card border border-gold/40 bg-gradient-to-br from-gold/15 via-card to-card p-6 sm:p-8"
+        className="relative overflow-hidden rounded-card border border-[#F5B82E]/40 bg-gradient-to-br from-[#0A4B47] via-[#063634] to-[#042624] p-6 shadow-md sm:p-8"
       >
         <div
           aria-hidden="true"

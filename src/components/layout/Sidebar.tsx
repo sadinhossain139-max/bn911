@@ -24,6 +24,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -214,14 +216,40 @@ export function Sidebar() {
     >
       <div
         className={cn(
-          "flex h-12 items-center border-b border-border/80 px-3",
+          "flex h-14 items-center border-b border-border/80 px-3",
           sidebarCollapsed ? "justify-center" : "justify-between"
         )}
       >
         {!sidebarCollapsed ? (
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Navigation
-          </span>
+          <Link
+            href="/"
+            className="group flex min-w-0 items-center gap-2.5 rounded-btn py-1"
+            aria-label="BN911 Home"
+          >
+            <span className="bn-logo-glow flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform group-hover:scale-105">
+              <AssetImage
+                src={CUSTOM_ASSETS.SITE_LOGO}
+                alt="BN911"
+                width={36}
+                height={36}
+                eager
+                className="h-full w-full object-cover"
+                fallback={
+                  <span className="font-display text-xs font-black text-[#F5B82E]">
+                    BN
+                  </span>
+                }
+              />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p className="font-display text-sm font-black tracking-tight text-foreground">
+                BN<span className="text-primary">911</span>
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                BDT ৳ Portal
+              </p>
+            </div>
+          </Link>
         ) : null}
 
         <button

@@ -41,12 +41,12 @@ export function AppDownloadStrip() {
     <div className="w-full border-b border-[#0F5E59] bg-[#04302E] px-2.5 py-2 text-white sm:px-4">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#F5B82E]/50 bg-[#042624] shadow-sm">
+          <span className="bn-logo-glow flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl">
             <AssetImage
               src={CUSTOM_ASSETS.SITE_LOGO}
               alt="BN911 App"
-              width={38}
-              height={38}
+              width={40}
+              height={40}
               eager
               className="h-full w-full object-cover"
               fallback={
@@ -80,7 +80,7 @@ export function AppDownloadStrip() {
           <button
             type="button"
             onClick={() => setAppDownloadModalOpen(true)}
-            className="rounded-lg bg-gradient-to-b from-[#FFE359] to-[#F5B800] px-4 py-1.5 text-xs font-black text-[#9A3412] shadow-md transition-transform hover:brightness-105 active:scale-95"
+            className="rounded-lg border border-[#FFF1A8]/65 bg-gradient-to-b from-[#FFE359] to-[#F5B800] px-4 py-1.5 text-xs font-black text-[#9A3412] shadow-md transition-transform hover:brightness-105 active:scale-95"
           >
             Download
           </button>

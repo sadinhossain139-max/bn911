@@ -12,30 +12,103 @@ import {
   Coins,
   Copy,
   Crown,
+  Flame,
+  Gamepad2,
   Gift,
+  Info,
   Loader2,
+  Lock,
   Pencil,
   RefreshCw,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { getVipTiers, updateProfile } from "@/lib/api";
-import type { VipTier } from "@/lib/types";
+import {
+  claimDailyCheckIn,
+  getDailyCheckInStatus,
+  getVipTiers,
+  updateProfile,
+} from "@/lib/api";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
+import type {
+  CheckInDayTier,
+  DailyCheckInStatus,
+  VipTier,
+} from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-const CHECKIN_REWARDS = [
-  { day: 1, label: "Day 1", rewardBDT: 5 },
-  { day: 2, label: "Day 2", rewardBDT: 10 },
-  { day: 3, label: "Day 3", rewardBDT: 15 },
-  { day: 4, label: "Day 4", rewardBDT: 25 },
-  { day: 5, label: "Day 5", rewardBDT: 40 },
-  { day: 6, label: "Day 6", rewardBDT: 60 },
-  { day: 7, label: "Day 7", rewardBDT: 100 },
+const GUEST_CHECKIN_PREVIEW_DAYS: CheckInDayTier[] = [
+  {
+    day: 1,
+    label: "Day 1",
+    rewardBDT: 5,
+    minDepositBDT: 100,
+    minWagerBDT: 0,
+    requirementText: "আজকে অন্তত ৳১০০ সম্পন্ন ডিপোজিট করুন",
+    status: "incomplete",
+  },
+  {
+    day: 2,
+    label: "Day 2",
+    rewardBDT: 10,
+    minDepositBDT: 150,
+    minWagerBDT: 200,
+    requirementText: "আজকে অন্তত ৳১৫০ ডিপোজিট ও ৳২০০ ওয়েজার করুন",
+    status: "locked",
+  },
+  {
+    day: 3,
+    label: "Day 3",
+    rewardBDT: 20,
+    minDepositBDT: 200,
+    minWagerBDT: 400,
+    requirementText: "আজকে অন্তত ৳২০০ ডিপোজিট ও ৳৪০০ ওয়েজার করুন",
+    status: "locked",
+  },
+  {
+    day: 4,
+    label: "Day 4",
+    rewardBDT: 30,
+    minDepositBDT: 300,
+    minWagerBDT: 600,
+    requirementText: "আজকে অন্তত ৳৩০০ ডিপোজিট ও ৳৬০০ ওয়েজার করুন",
+    status: "locked",
+  },
+  {
+    day: 5,
+    label: "Day 5",
+    rewardBDT: 50,
+    minDepositBDT: 500,
+    minWagerBDT: 1000,
+    requirementText: "আজকে অন্তত ৳৫০০ ডিপোজিট ও ৳১,০০০ ওয়েজার করুন",
+    status: "locked",
+  },
+  {
+    day: 6,
+    label: "Day 6",
+    rewardBDT: 80,
+    minDepositBDT: 800,
+    minWagerBDT: 1500,
+    requirementText: "আজকে অন্তত ৳৮০০ ডিপোজিট ও ৳১,৫০০ ওয়েজার করুন",
+    status: "locked",
+  },
+  {
+    day: 7,
+    label: "Day 7",
+    rewardBDT: 150,
+    minDepositBDT: 1000,
+    minWagerBDT: 2500,
+    requirementText: "মেগা ডে ৭! আজকে ৳১,০০০ ডিপোজিট ও ৳২,৫০০ ওয়েজার করুন",
+    status: "locked",
+  },
 ];
 
 export default function RewardsHubPage() {
@@ -43,25 +116,28 @@ export default function RewardsHubPage() {
   const setUser = useAppStore((state) => state.setUser);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const balance = useAppStore((state) => state.balance);
+  const setBalance = useAppStore((state) => state.setBalance);
   const syncBalanceFromServer = useAppStore(
     (state) => state.syncBalanceFromServer
   );
   const setLuckyWheelOpen = useAppStore((state) => state.setLuckyWheelOpen);
+  const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
 
   const [refreshingBal, setRefreshingBal] = React.useState(false);
   const [checkInOpen, setCheckInOpen] = React.useState(false);
   const [rescueOpen, setRescueOpen] = React.useState(false);
   const [vipTiers, setVipTiers] = React.useState<VipTier[]>([]);
-  const [checkedDays, setCheckedDays] = React.useState<number[]>([]);
+
+  const [checkInStatus, setCheckInStatus] =
+    React.useState<DailyCheckInStatus | null>(null);
+  const [loadingCheckIn, setLoadingCheckIn] = React.useState(false);
+  const [claimingCheckIn, setClaimingCheckIn] = React.useState(false);
+  const [inspectedDay, setInspectedDay] = React.useState<number | null>(null);
+
   const [editOpen, setEditOpen] = React.useState(false);
   const [editName, setEditName] = React.useState("");
   const [editError, setEditError] = React.useState<string | null>(null);
   const [savingName, setSavingName] = React.useState(false);
-
-  const checkInStorageKey = React.useMemo(
-    () => `bn911_daily_checkin_${user?.id || "guest"}`,
-    [user?.id]
-  );
 
   // Open daily check-in automatically when navigated via ?tab=checkin
   React.useEffect(() => {
@@ -72,31 +148,42 @@ export default function RewardsHubPage() {
     }
   }, []);
 
-  // Load saved check-in progress + VIP tiers for Rescue Fund breakdown
-  React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const raw = window.localStorage.getItem(checkInStorageKey);
-        if (raw) {
-          const parsed = JSON.parse(raw) as number[];
-          if (Array.isArray(parsed)) setCheckedDays(parsed);
-        }
-      } catch {
-        // Ignore storage errors
-      }
+  const loadCheckInStatus = React.useCallback(async () => {
+    if (!isAuthenticated) {
+      setCheckInStatus(null);
+      return;
     }
+    setLoadingCheckIn(true);
+    try {
+      const status = await getDailyCheckInStatus();
+      setCheckInStatus(status);
+      setInspectedDay(status.nextDay);
+    } catch {
+      // Leave current checkInStatus intact if offline error
+    } finally {
+      setLoadingCheckIn(false);
+    }
+  }, [isAuthenticated]);
 
+  // Fetch check-in status on auth/balance updates + modal opens
+  React.useEffect(() => {
+    void loadCheckInStatus();
+  }, [loadCheckInStatus, balance.availableBDT, checkInOpen]);
+
+  // Load VIP tiers for Rescue Fund modal
+  React.useEffect(() => {
     getVipTiers()
       .then((tiers) => setVipTiers(tiers))
       .catch(() => undefined);
-  }, [checkInStorageKey]);
+  }, []);
 
   const handleRefreshBalance = async () => {
     setRefreshingBal(true);
     try {
       await syncBalanceFromServer();
+      await loadCheckInStatus();
       toast({
-        title: "ব্যালেন্স রিফ্রেশ করা হয়েছে",
+        title: "ব্যালেন্স ও ডেইলি স্ট্যাটাস আপডেট হয়েছে",
         variant: "success",
       });
     } finally {
@@ -153,21 +240,63 @@ export default function RewardsHubPage() {
     }
   };
 
-  const handleDailyCheckIn = (dayNum: number) => {
-    if (checkedDays.includes(dayNum)) return;
-    const next = [...checkedDays, dayNum];
-    setCheckedDays(next);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(checkInStorageKey, JSON.stringify(next));
+  const handleClaimDailyCheckIn = async () => {
+    if (claimingCheckIn) return;
+    setClaimingCheckIn(true);
+    try {
+      const res = await claimDailyCheckIn();
+      setBalance(res.balance);
+      setCheckInStatus(res.status);
+      setInspectedDay(res.claimedDay);
+      toast({
+        title: `Day ${res.claimedDay} সাইন-ইন সম্পন্ন!`,
+        description: res.message,
+        variant: "success",
+      });
+    } catch (err) {
+      toast({
+        title: "সাইন-ইন সম্পন্ন হয়নি",
+        description:
+          err instanceof Error
+            ? err.message
+            : "আজকের সাইন-ইন শর্ত এখনো পূরণ হয়নি।",
+        variant: "danger",
+      });
+      void loadCheckInStatus();
+    } finally {
+      setClaimingCheckIn(false);
     }
-    toast({
-      title: `Day ${dayNum} চেক-ইন সম্পন্ন!`,
-      description: "রিওয়ার্ড এন্ট্রি রেকর্ড হয়েছে (শর্তাবলী প্রযোজ্য)।",
-      variant: "success",
-    });
   };
 
   const vipProgress = Math.max(0, Math.min(100, user?.vipProgressPercent ?? 0));
+
+  const displayedDays = checkInStatus?.days ?? GUEST_CHECKIN_PREVIEW_DAYS;
+  const activeInspectDayObj =
+    displayedDays.find(
+      (d) => d.day === (inspectedDay ?? checkInStatus?.nextDay ?? 1)
+    ) ?? displayedDays[0];
+
+  const reqDeposit = checkInStatus?.requiredDepositBDT ?? 100;
+  const todayDeposit = checkInStatus?.todayDepositBDT ?? 0;
+  const depositPct = Math.min(
+    100,
+    reqDeposit > 0 ? Math.round((todayDeposit / reqDeposit) * 100) : 100
+  );
+
+  const reqWager = checkInStatus?.requiredWagerBDT ?? 0;
+  const todayWager = checkInStatus?.todayWagerBDT ?? 0;
+  const wagerPct = Math.min(
+    100,
+    reqWager > 0 ? Math.round((todayWager / reqWager) * 100) : 100
+  );
+
+  const nextDayTier =
+    displayedDays.find((d) => d.day === (checkInStatus?.nextDay ?? 1)) ??
+    displayedDays[0];
+
+  const showSignInTileBadge = Boolean(
+    isAuthenticated && checkInStatus && !checkInStatus.checkedInToday
+  );
 
   return (
     <div className="mx-auto max-w-2xl bg-white pb-8">
@@ -205,7 +334,6 @@ export default function RewardsHubPage() {
 
       {/* Floating Frosted Silver VIP Card */}
       <div className="relative -mt-16 mx-3 overflow-hidden rounded-2xl border border-white/90 bg-gradient-to-br from-[#F6F8FB] via-[#E6ECF2] to-[#D4DFE8] p-4 shadow-lg sm:mx-0">
-        {/* Embossed ribbon watermark */}
         <Crown
           className="pointer-events-none absolute right-2 top-8 h-28 w-28 text-slate-500/10"
           aria-hidden="true"
@@ -306,14 +434,27 @@ export default function RewardsHubPage() {
             </div>
           </>
         ) : (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-extrabold text-[#111827]">
-                BN911 রিওয়ার্ড ক্লাব
-              </p>
-              <p className="text-xs text-slate-600">
-                স্পিন, ডেইলি চেক-ইন ও VIP ক্যাশব্যাক আনলক করতে লগইন করুন।
-              </p>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-md">
+                <AssetImage
+                  src={CUSTOM_ASSETS.SITE_LOGO}
+                  alt="BN911 Rewards"
+                  width={48}
+                  height={48}
+                  eager
+                  className="h-full w-full object-cover"
+                  fallback={<Crown className="h-6 w-6 text-amber-500" />}
+                />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-[#111827]">
+                  BN911 রিওয়ার্ড ক্লাব
+                </p>
+                <p className="text-xs text-slate-600">
+                  ৭-দিনের ডেইলি সাইন-ইন ও VIP ক্যাশব্যাক পেতে লগইন করুন।
+                </p>
+              </div>
             </div>
             <Link href="/auth/login">
               <Button variant="primary" size="sm">
@@ -345,7 +486,7 @@ export default function RewardsHubPage() {
           <span className="text-sm font-extrabold tracking-wide">Bonus</span>
         </button>
 
-        {/* 2. Sign In -> 7-Day Daily Check-In Modal */}
+        {/* 2. Sign In -> 7-Day Daily Check-In Modal (Deposit + Wager Verified) */}
         <button
           type="button"
           onClick={() => setCheckInOpen(true)}
@@ -357,8 +498,35 @@ export default function RewardsHubPage() {
           />
           <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#3B7BFF] shadow-sm">
             <CalendarCheck2 className="h-7 w-7" aria-hidden="true" />
+            {showSignInTileBadge ? (
+              <span
+                className={cn(
+                  "font-numeric absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black text-white shadow",
+                  checkInStatus?.canCheckInToday
+                    ? "bg-[#10B981]"
+                    : "bg-[#EF4444]"
+                )}
+              >
+                {checkInStatus?.canCheckInToday ? "✓" : "!"}
+              </span>
+            ) : null}
           </span>
-          <span className="text-sm font-extrabold tracking-wide">Sign In</span>
+          <div className="space-y-0.5">
+            <span className="block text-sm font-extrabold tracking-wide">
+              Sign In
+            </span>
+            {isAuthenticated && checkInStatus ? (
+              <span className="block text-[10.5px] font-semibold text-blue-100">
+                {checkInStatus.checkedInToday
+                  ? `স্ট্রিক: ${checkInStatus.currentStreak}/7 সম্পন্ন`
+                  : `Day ${checkInStatus.nextDay} • ৳${nextDayTier.minDepositBDT}+`}
+              </span>
+            ) : (
+              <span className="block text-[10.5px] font-semibold text-blue-100">
+                দৈনিক ৳১০০+ ডিপোজিট
+              </span>
+            )}
+          </div>
         </button>
 
         {/* 3. Rescue fund -> VIP Cashback Modal */}
@@ -397,58 +565,295 @@ export default function RewardsHubPage() {
         </Link>
       </section>
 
-      {/* 7-Day Daily Check-In Modal */}
+      {/* Server-Enforced 7-Day Progressive Daily Check-In Modal */}
       <Modal
         open={checkInOpen}
         onClose={() => setCheckInOpen(false)}
-        title="৭-দিনের ডেইলি চেক-ইন (Sign In)"
-        description="টানা ৭ দিন চেক-ইন করে বিশেষ প্রোমোশনাল রিওয়ার্ডের সুযোগ নিন (প্রোমো শর্তাবলী প্রযোজ্য)।"
+        title="৭-দিনের ডেইলি সাইন-ইন (Daily Check-In)"
+        description="প্রতিদিন ন্যূনতম ডিপোজিট ও ওয়েজার শর্ত পূরণ করে টানা ৭ দিন BDT বোনাস সংগ্রহ করুন।"
+        footer={
+          <div className="flex w-full flex-col gap-2">
+            {!isAuthenticated ? (
+              <Link
+                href="/auth/login"
+                onClick={() => setCheckInOpen(false)}
+                className="w-full"
+              >
+                <Button variant="primary" size="lg" className="w-full">
+                  সাইন-ইন করতে লগইন করুন
+                </Button>
+              </Link>
+            ) : checkInStatus?.checkedInToday ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled
+                className="w-full border border-emerald-200 bg-emerald-50 font-bold text-emerald-700 opacity-100"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                আজকের সাইন-ইন সম্পন্ন ✓
+              </Button>
+            ) : checkInStatus && checkInStatus.depositRemainingBDT > 0 ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  setCheckInOpen(false);
+                  setDepositModalOpen(true);
+                }}
+                className="w-full"
+              >
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+                {formatBDT(checkInStatus.depositRemainingBDT, { decimals: 0 })}+ ডিপোজিট করুন
+              </Button>
+            ) : checkInStatus && checkInStatus.wagerRemainingBDT > 0 ? (
+              <Link
+                href="/"
+                onClick={() => setCheckInOpen(false)}
+                className="w-full"
+              >
+                <Button variant="gold" size="lg" className="w-full">
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  লবিতে গিয়ে {formatBDT(checkInStatus.wagerRemainingBDT, { decimals: 0 })} বেট করুন
+                </Button>
+              </Link>
+            ) : (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={claimingCheckIn || loadingCheckIn || !checkInStatus?.canCheckInToday}
+                onClick={handleClaimDailyCheckIn}
+                className="w-full bg-gradient-to-r from-[#059669] to-[#10B981] font-extrabold shadow-md"
+              >
+                {claimingCheckIn ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    বোনাস যোগ হচ্ছে...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Day {nextDayTier.day} সাইন-ইন ও {formatBDT(nextDayTier.rewardBDT, { decimals: 0 })} সংগ্রহ করুন
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        }
       >
-        <div className="space-y-4">
-          <div className="grid grid-cols-4 gap-2">
-            {CHECKIN_REWARDS.map((item) => {
-              const claimed = checkedDays.includes(item.day);
-              const nextAvailable =
-                item.day === checkedDays.length + 1 && !claimed;
+        <div className="space-y-3.5">
+          {/* Streak Header Bar */}
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-white">
+                <Flame className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-extrabold text-amber-950">
+                  বর্তমান স্ট্রিক: {checkInStatus?.currentStreak ?? 0} / 7 দিন
+                </p>
+                <p className="text-[10.5px] text-amber-800">
+                  পরবর্তী লক্ষ্য: Day {checkInStatus?.nextDay ?? 1} ({formatBDT(nextDayTier.rewardBDT, { decimals: 0 })} বোনাস)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadCheckInStatus()}
+              disabled={loadingCheckIn || !isAuthenticated}
+              aria-label="Refresh check-in status"
+              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+            >
+              {loadingCheckIn ? "লোড হচ্ছে..." : "রিফ্রেশ"}
+            </button>
+          </div>
+
+          {checkInStatus?.streakResetNotice ? (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                গতকাল সাইন-ইন মিস হওয়ায় আপনার ৭-দিনের স্ট্রিক রিসেট হয়ে আবার Day 1 থেকে শুরু হয়েছে।
+              </span>
+            </div>
+          ) : null}
+
+          {/* Today's Real-Time Requirement Progress */}
+          {isAuthenticated ? (
+            loadingCheckIn && !checkInStatus ? (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-36 w-full rounded-xl" />
+              </div>
+            ) : (
+              <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-900">
+                    আজকের শর্ত অগ্রগতি (Day {checkInStatus?.nextDay ?? 1})
+                  </span>
+                  {checkInStatus?.checkedInToday ? (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                      সম্পন্ন ✓
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Deposit Requirement Bar */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-700">
+                      আজকের সম্পন্ন ডিপোজিট
+                    </span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {formatBDT(todayDeposit, { decimals: 0 })} /{" "}
+                      {formatBDT(reqDeposit, { decimals: 0 })}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-300",
+                        depositPct >= 100 ? "bg-emerald-500" : "bg-blue-500"
+                      )}
+                      style={{ width: `${depositPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Wager Requirement Bar (Days 2-7) */}
+                {reqWager > 0 ? (
+                  <div className="space-y-1 pt-0.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-slate-700">
+                        আজকের গেম ওয়েজার / বেট
+                      </span>
+                      <span className="font-mono font-bold text-slate-900">
+                        {formatBDT(todayWager, { decimals: 0 })} /{" "}
+                        {formatBDT(reqWager, { decimals: 0 })}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-300",
+                          wagerPct >= 100 ? "bg-emerald-500" : "bg-amber-500"
+                        )}
+                        style={{ width: `${wagerPct}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {checkInStatus?.blockingReason && !checkInStatus.checkedInToday ? (
+                  <p className="text-[11px] font-medium leading-relaxed text-rose-700">
+                    {checkInStatus.blockingReason}
+                  </p>
+                ) : null}
+              </div>
+            )
+          ) : null}
+
+          {/* 7-Day Progressive Tier Cards */}
+          <div className="grid grid-cols-3 gap-2">
+            {displayedDays.map((tier) => {
+              const isDay7 = tier.day === 7;
+              const isSelected = activeInspectDayObj.day === tier.day;
+              const isClaimed = tier.status === "claimed";
+              const isClaimable = tier.status === "claimable";
+              const isIncomplete = tier.status === "incomplete";
+
               return (
                 <button
-                  key={item.day}
+                  key={tier.day}
                   type="button"
-                  disabled={claimed || !nextAvailable}
-                  onClick={() => handleDailyCheckIn(item.day)}
+                  onClick={() => setInspectedDay(tier.day)}
                   className={cn(
-                    "flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all",
-                    item.day === 7 && "col-span-2",
-                    claimed
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                      : nextAvailable
-                        ? "border-blue-400 bg-blue-50 text-blue-700 ring-2 ring-blue-200 hover:bg-blue-100"
-                        : "border-border bg-slate-50 text-muted-foreground opacity-75"
+                    "relative flex flex-col items-center justify-between rounded-xl border p-2.5 text-center transition-all",
+                    isDay7 && "col-span-3 flex-row justify-between px-4 py-3 text-left",
+                    isClaimed
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : isClaimable
+                        ? "border-emerald-500 bg-emerald-50/90 text-emerald-900 ring-2 ring-emerald-300"
+                        : isIncomplete
+                          ? "border-blue-400 bg-blue-50/80 text-blue-950"
+                          : isDay7
+                            ? "border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-950"
+                            : "border-slate-200 bg-slate-50 text-slate-600",
+                    isSelected && "ring-2 ring-offset-1 ring-amber-400"
                   )}
                 >
-                  <span className="text-[10px] font-bold">{item.label}</span>
-                  <span className="mt-1 font-mono text-sm font-black">
-                    {formatBDT(item.rewardBDT)}
-                  </span>
-                  <span className="mt-1 inline-flex items-center gap-0.5 text-[9.5px] font-bold">
-                    {claimed ? (
+                  <div className={cn(isDay7 && "flex items-center gap-3")}>
+                    <div>
+                      <span className="block text-[10px] font-extrabold uppercase tracking-wide">
+                        {tier.label} {isDay7 ? "• MEGA" : ""}
+                      </span>
+                      <span className="mt-0.5 block font-mono text-sm font-black">
+                        +{formatBDT(tier.rewardBDT, { decimals: 0 })}
+                      </span>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "mt-1.5 flex flex-wrap justify-center gap-1",
+                        isDay7 && "mt-0 justify-start"
+                      )}
+                    >
+                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-700">
+                        Dep {formatBDT(tier.minDepositBDT, { decimals: 0 })}+
+                      </span>
+                      {tier.minWagerBDT > 0 ? (
+                        <span className="rounded bg-white/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-700">
+                          Bet {formatBDT(tier.minWagerBDT, { decimals: 0 })}+
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <span
+                    className={cn(
+                      "mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold",
+                      isDay7 && "mt-0",
+                      isClaimed
+                        ? "bg-emerald-600 text-white"
+                        : isClaimable
+                          ? "bg-emerald-600 text-white"
+                          : isIncomplete
+                            ? "bg-blue-600 text-white"
+                            : "bg-slate-200 text-slate-600"
+                    )}
+                  >
+                    {isClaimed ? (
                       <>
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         Done
                       </>
-                    ) : nextAvailable ? (
-                      "Check In"
+                    ) : isClaimable ? (
+                      "Ready"
+                    ) : isIncomplete ? (
+                      "Today"
                     ) : (
-                      "Locked"
+                      <>
+                        <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                        Lock
+                      </>
                     )}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            ডেইলি চেক-ইন বোনাস প্রোমোশনাল নিয়ম ও ওয়েজারিং শর্তসাপেক্ষ। ১৮+ প্লেয়ারদের জন্য।
-          </p>
+
+          {/* Selected Day Requirement Rule Preview */}
+          <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
+            <span>
+              <strong>{activeInspectDayObj.label}:</strong>{" "}
+              {activeInspectDayObj.requirementText} (পুরস্কার:{" "}
+              {formatBDT(activeInspectDayObj.rewardBDT, { decimals: 0 })})। টানা কোনো দিন মিস করলে স্ট্রিক Day 1-এ ফিরে যাবে।
+            </span>
+          </div>
         </div>
       </Modal>
 

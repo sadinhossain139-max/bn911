@@ -23,9 +23,9 @@ import type { MfsMethod, PaymentChannel } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-const QUICK_AMOUNTS = [200, 500, 1000, 2000, 5000];
-const DEFAULT_MIN_DEPOSIT = 200;
-const DEFAULT_MAX_DEPOSIT = 100000;
+const QUICK_AMOUNTS = [100, 200, 500, 1000, 3000, 5000];
+const DEFAULT_MIN_DEPOSIT = 100;
+const DEFAULT_MAX_DEPOSIT = 50000;
 
 export interface DepositModalProps {
   open: boolean;

@@ -2,8 +2,10 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Shield, ShieldCheck, Zap } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Badge } from "@/components/ui/badge";
 import { Toaster } from "@/components/ui/toast";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 
 export default function AuthLayout({
   children,
@@ -26,11 +28,23 @@ export default function AuthLayout({
             className="group flex items-center gap-2.5 rounded-btn py-1"
             aria-label="BN911 Home"
           >
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-btn border border-primary/40 bg-primary/15 text-primary shadow-sm shadow-primary/20 transition-colors group-hover:bg-primary/20">
-              <Shield className="h-5 w-5" aria-hidden="true" />
-              <Zap
-                className="absolute h-2.5 w-2.5 fill-primary text-primary"
-                aria-hidden="true"
+            <span className="bn-logo-glow relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform group-hover:scale-105">
+              <AssetImage
+                src={CUSTOM_ASSETS.SITE_LOGO}
+                alt="BN911"
+                width={36}
+                height={36}
+                eager
+                className="h-full w-full object-cover"
+                fallback={
+                  <span className="relative flex h-full w-full items-center justify-center text-[#F5B82E]">
+                    <Shield className="h-5 w-5" aria-hidden="true" />
+                    <Zap
+                      className="absolute h-2.5 w-2.5 fill-primary text-primary"
+                      aria-hidden="true"
+                    />
+                  </span>
+                }
               />
             </span>
             <span className="font-display text-xl font-bold tracking-tight text-foreground">

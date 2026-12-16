@@ -20,7 +20,7 @@ import type { MfsMethod } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
-const MIN_WITHDRAW_BDT = 500;
+const MIN_WITHDRAW_BDT = 100;
 
 export interface WithdrawModalProps {
   open: boolean;

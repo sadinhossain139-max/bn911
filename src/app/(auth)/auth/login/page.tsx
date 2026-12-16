@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Lock, Phone } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { IS_LIVE_API, login } from "@/lib/api";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import { useAppStore } from "@/store/useAppStore";
 
 interface LoginErrors {
@@ -146,7 +148,22 @@ export default function LoginPage() {
 
   return (
     <Card glow className="shadow-xl shadow-slate-900/10">
-      <CardHeader className="space-y-1.5 pb-4">
+      <CardHeader className="space-y-2 pb-4 text-center">
+        <div className="bn-logo-glow mx-auto mb-1 flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl shadow-lg">
+          <AssetImage
+            src={CUSTOM_ASSETS.SITE_LOGO}
+            alt="BN911"
+            width={72}
+            height={72}
+            eager
+            className="h-full w-full object-cover"
+            fallback={
+              <span className="font-display text-lg font-black text-[#F5B82E]">
+                BN911
+              </span>
+            }
+          />
+        </div>
         <CardTitle className="text-2xl">BN911-এ লগইন করুন</CardTitle>
         <CardDescription>
           আপনার মোবাইল নম্বর বা ইউজার আইডি দিয়ে BDT ওয়ালেট ও ক্যাসিনো লবিতে

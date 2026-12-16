@@ -247,6 +247,30 @@
   .animate-bonus-glow {
     animation: bn911-bonus-glow 2.4s ease-in-out infinite;
   }
+
+  /* BN911 Tiger Shield crest framing & glow */
+  .bn-logo-glow {
+    border: 1px solid rgba(245, 184, 46, 0.55);
+    background-color: #042624;
+    box-shadow:
+      0 0 0 1px rgba(245, 184, 46, 0.16),
+      0 6px 18px -4px rgba(245, 184, 46, 0.28);
+  }
+
+  /* Subtle radial emerald-gold depth for homepage lobby */
+  .bn-lobby-backdrop {
+    background-image:
+      radial-gradient(
+        circle at 18% 0%,
+        rgba(245, 184, 46, 0.09) 0%,
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 86% 12%,
+        rgba(16, 185, 129, 0.12) 0%,
+        transparent 42%
+      );
+  }
 }
 
 @keyframes bn911-marquee {

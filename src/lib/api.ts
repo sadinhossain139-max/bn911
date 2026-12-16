@@ -9,6 +9,9 @@ import type {
   CaptchaChallenge,
   CrashBet,
   CrashRound,
+  DailyCheckInClaimResult,
+  DailyCheckInStatus,
+  EWalletListResponse,
   Game,
   GameCategory,
   GameSession,
@@ -22,15 +25,20 @@ import type {
   PaymentChannel,
   PaymentChannelAccountType,
   PaymentMethod,
+  PersonalReportResponse,
   Promotion,
   Provider,
+  RebateClaimResult,
+  RebateSummary,
   ReferralSummary,
   ResponsibleGamingSettings,
   SiteNotice,
   Transaction,
   TransactionStatus,
   TransactionType,
+  UserEWallet,
   UserProfile,
+  VerificationSendResponse,
   VipTier,
   WalletBalance,
 } from "./types";
@@ -85,7 +93,7 @@ export async function getMe(): Promise<UserProfile | null> {
   if (IS_LIVE_API) {
     return live.liveGetMe();
   }
-  return null;
+  return mock.mockGetMe();
 }
 
 export async function getGames(params?: {
@@ -137,6 +145,9 @@ export async function getBalance(): Promise<WalletBalance> {
 export async function getTransactions(params?: {
   type?: TransactionType | "all";
   status?: TransactionStatus | "all";
+  range?: "today" | "yesterday" | "7d" | "30d" | "all";
+  startDate?: string;
+  endDate?: string;
   page?: number;
   pageSize?: number;
 }): Promise<PaginatedResponse<Transaction>> {
@@ -152,6 +163,7 @@ export async function createDeposit(payload: {
   channelId?: string;
   senderAccount?: string;
   trxId?: string;
+  promotionId?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return IS_LIVE_API
     ? live.liveCreateDeposit(payload)
@@ -161,12 +173,35 @@ export async function createDeposit(payload: {
 export async function createWithdraw(payload: {
   amountBDT: number;
   method: PaymentMethod;
-  accountRef: string;
+  accountRef?: string;
+  ewalletId?: string;
   withdrawPassword?: string;
 }): Promise<{ transaction: Transaction; balance: WalletBalance }> {
   return IS_LIVE_API
     ? live.liveCreateWithdraw(payload)
     : mock.createWithdraw(payload);
+}
+
+export async function getBoundEWallets(): Promise<EWalletListResponse> {
+  return IS_LIVE_API ? live.liveGetBoundEWallets() : mock.getBoundEWallets();
+}
+
+export async function createBoundEWallet(payload: {
+  method: MfsMethod;
+  accountNumber: string;
+  accountName: string;
+}): Promise<UserEWallet> {
+  return IS_LIVE_API
+    ? live.liveCreateBoundEWallet(payload)
+    : mock.createBoundEWallet(payload);
+}
+
+export async function deleteBoundEWallet(
+  ewalletId: string
+): Promise<{ deleted: boolean }> {
+  return IS_LIVE_API
+    ? live.liveDeleteBoundEWallet(ewalletId)
+    : mock.deleteBoundEWallet(ewalletId);
 }
 
 export async function placeMockBet(payload: {
@@ -483,12 +518,17 @@ export async function getAdminUsers(params?: {
 }
 
 // ---------------------------------------------------------------------------
-// Profile, Withdrawal Password & Bet History
+// Profile, Security Center, Personal Report & Bet History
 // ---------------------------------------------------------------------------
 
 export async function updateProfile(payload: {
   displayName?: string;
   email?: string;
+  withdrawerName?: string;
+  facebookId?: string;
+  googleAccount?: string;
+  whatsappNumber?: string;
+  phone?: string;
 }): Promise<UserProfile> {
   return IS_LIVE_API ? live.liveUpdateProfile(payload) : mock.updateProfile(payload);
 }
@@ -503,6 +543,44 @@ export async function setWithdrawPassword(payload: {
     : mock.setWithdrawPassword(payload);
 }
 
+export async function changeLoginPassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ message: string }> {
+  return IS_LIVE_API
+    ? live.liveChangeLoginPassword(payload)
+    : mock.changeLoginPassword(payload);
+}
+
+export async function sendVerificationCode(payload: {
+  channel: "phone" | "email";
+  target?: string;
+}): Promise<VerificationSendResponse> {
+  return IS_LIVE_API
+    ? live.liveSendVerificationCode(payload)
+    : mock.sendVerificationCode(payload);
+}
+
+export async function confirmVerificationCode(payload: {
+  channel: "phone" | "email";
+  code: string;
+}): Promise<UserProfile> {
+  return IS_LIVE_API
+    ? live.liveConfirmVerificationCode(payload)
+    : mock.confirmVerificationCode(payload);
+}
+
+export async function getPersonalReport(params?: {
+  range?: "today" | "yesterday" | "7d" | "custom";
+  startDate?: string;
+  endDate?: string;
+}): Promise<PersonalReportResponse> {
+  return IS_LIVE_API
+    ? live.liveGetPersonalReport(params)
+    : mock.getPersonalReport(params);
+}
+
 export async function getBetHistory(params?: {
   page?: number;
   pageSize?: number;
@@ -511,4 +589,28 @@ export async function getBetHistory(params?: {
   return IS_LIVE_API
     ? live.liveGetBetHistory(params)
     : mock.getBetHistory(params);
+}
+
+// ---------------------------------------------------------------------------
+// Daily Check-In & Rebate Rewards
+// ---------------------------------------------------------------------------
+
+export async function getDailyCheckInStatus(): Promise<DailyCheckInStatus> {
+  return IS_LIVE_API
+    ? live.liveGetDailyCheckInStatus()
+    : mock.getDailyCheckInStatus();
+}
+
+export async function claimDailyCheckIn(): Promise<DailyCheckInClaimResult> {
+  return IS_LIVE_API
+    ? live.liveClaimDailyCheckIn()
+    : mock.claimDailyCheckIn();
+}
+
+export async function getRebateSummary(): Promise<RebateSummary> {
+  return IS_LIVE_API ? live.liveGetRebateSummary() : mock.getRebateSummary();
+}
+
+export async function claimRebate(): Promise<RebateClaimResult> {
+  return IS_LIVE_API ? live.liveClaimRebate() : mock.claimRebate();
 }

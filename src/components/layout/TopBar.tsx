@@ -156,7 +156,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
       className={cn(
         "sticky top-0 z-40 w-full max-w-full border-b backdrop-blur-md",
         isEmeraldRoute
-          ? "border-[#146E67] bg-[#0B534E]/95 text-white shadow-md shadow-black/20"
+          ? "border-[#146E67] bg-[#0B534E]/95 text-white shadow-lg shadow-black/25"
           : "border-border bg-card/95 text-foreground shadow-sm"
       )}
     >
@@ -184,10 +184,8 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           >
             <span
               className={cn(
-                "relative hidden h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-sm transition-transform group-hover:scale-105 sm:flex sm:h-9 sm:w-9",
-                isEmeraldRoute
-                  ? "border border-[#F5B82E]/60 bg-[#042624]"
-                  : "bg-primary text-primary-foreground shadow-primary/25"
+                "bn-logo-glow relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform group-hover:scale-105 sm:h-9 sm:w-9",
+                !isEmeraldRoute && "text-primary-foreground"
               )}
             >
               <AssetImage
@@ -299,7 +297,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               className={cn(
                 "inline-flex h-8 max-w-[144px] items-center gap-1.5 rounded-lg border px-2.5 sm:h-9 sm:max-w-none sm:px-3",
                 isEmeraldRoute
-                  ? "border-[#126B64] bg-[#042D2B] text-[#2EE6B8]"
+                  ? "border-[#126B64] bg-[#042D2B] text-[#2EE6B8] shadow-inner"
                   : "border-border bg-secondary text-foreground"
               )}
             >
@@ -598,7 +596,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               className={cn(
                 "inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-4 sm:text-sm",
                 isEmeraldRoute
-                  ? "border-[#0F5E59] bg-[#0A4B47] text-white hover:border-[#F5B82E]"
+                  ? "border-[#146E67] bg-[#0A4B47] text-white hover:border-[#F5B82E]"
                   : "border-border bg-secondary text-foreground hover:bg-muted"
               )}
             >
@@ -609,7 +607,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               className={cn(
                 "inline-flex h-8 items-center justify-center rounded-full px-3 text-xs font-extrabold shadow-sm transition-transform active:scale-95 sm:h-9 sm:px-4 sm:text-sm",
                 isEmeraldRoute
-                  ? "bg-gradient-to-r from-[#F5B82E] to-[#FFD15C] text-[#042E2C] hover:brightness-105"
+                  ? "border border-[#FFF1A8]/55 bg-gradient-to-r from-[#F5B82E] to-[#FFD15C] text-[#042E2C] hover:brightness-105"
                   : "bg-primary text-primary-foreground hover:bg-primary/90"
               )}
             >

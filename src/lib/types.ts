@@ -200,6 +200,15 @@ export interface UserProfile {
   referralCode?: string;
   accountNumber?: string;
   hasWithdrawPassword?: boolean;
+  withdrawerName?: string | null;
+  facebookId?: string | null;
+  googleAccount?: string | null;
+  whatsappNumber?: string | null;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
+  boundEwalletsCount?: number;
+  securityScore?: number;
+  securityLevel?: "Low" | "Medium" | "High";
   joinedAt: string;
 }
 
@@ -301,6 +310,37 @@ export interface ReferredUserItem {
   usernameMasked: string;
   joinedAt: string;
   isActive: boolean;
+  totalDepositBDT?: number;
+  totalBetBDT?: number;
+  isValidReferral?: boolean;
+}
+
+export interface AgencyTierRule {
+  vipLevel: string;
+  bonusLabel: string;
+  bonusBDT: number;
+  minDepositBDT: number;
+  minBetBDT: number;
+  requirementsLabel: string;
+}
+
+export interface ReferralPayoutRecord {
+  id: string;
+  amountBDT: number;
+  reference: string;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface ReferralLeaderboardEntry {
+  rank: number;
+  playerMasked: string;
+  totalRewardsBDT: number;
+}
+
+export interface ReferralRecentRewardEntry {
+  phoneMasked: string;
+  rewardLabel: string;
 }
 
 export interface ReferralSummary {
@@ -309,6 +349,16 @@ export interface ReferralSummary {
   totalReferredCount: number;
   activeReferredCount: number;
   totalBonusEarnedBDT: number;
+  todayIncomeBDT?: number;
+  yesterdayIncomeBDT?: number;
+  estimatedRevenueBDT?: number;
+  invitationRewardsTotalBDT?: number;
+  achievementRewardsTotalBDT?: number;
+  depositRebateTotalBDT?: number;
+  agencyTiers?: AgencyTierRule[];
+  payoutRecords?: ReferralPayoutRecord[];
+  leaderboard?: ReferralLeaderboardEntry[];
+  recentRewards?: ReferralRecentRewardEntry[];
   referrals: ReferredUserItem[];
 }
 
@@ -357,4 +407,130 @@ export interface AdminUser {
   lockedBDT: number;
   totalWageredBDT: number;
   createdAt: string;
+}
+
+export type CheckInDayStatus = "claimed" | "claimable" | "incomplete" | "locked";
+
+export interface CheckInDayTier {
+  day: number;
+  label: string;
+  rewardBDT: number;
+  minDepositBDT: number;
+  minWagerBDT: number;
+  requirementText: string;
+  status: CheckInDayStatus;
+  claimedAt?: string | null;
+}
+
+export interface DailyCheckInStatus {
+  todayDate: string;
+  currentStreak: number;
+  nextDay: number;
+  checkedInToday: boolean;
+  canCheckInToday: boolean;
+  streakResetNotice: boolean;
+  todayDepositBDT: number;
+  todayWagerBDT: number;
+  requiredDepositBDT: number;
+  requiredWagerBDT: number;
+  depositRemainingBDT: number;
+  wagerRemainingBDT: number;
+  blockingReason?: string | null;
+  days: CheckInDayTier[];
+}
+
+export interface DailyCheckInClaimResult {
+  claimedDay: number;
+  rewardBDT: number;
+  message: string;
+  balance: WalletBalance;
+  status: DailyCheckInStatus;
+}
+
+export interface UserEWallet {
+  id: string;
+  method: MfsMethod;
+  accountNumber: string;
+  accountName: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface EWalletListResponse {
+  maxPerMethod: number;
+  dailyWithdrawLimitCount: number;
+  usedWithdrawCountToday: number;
+  remainingWithdrawCountToday: number;
+  minWithdrawBDT: number;
+  maxWithdrawBDT: number;
+  items: UserEWallet[];
+}
+
+export interface VerificationSendResponse {
+  channel: "phone" | "email";
+  targetMasked: string;
+  expiresInSeconds: number;
+  message: string;
+  devCode?: string | null;
+}
+
+export interface PersonalReportDailyRow {
+  date: string;
+  depositBDT: number;
+  withdrawBDT: number;
+  validBetBDT: number;
+  winBDT: number;
+  bonusBDT: number;
+  netProfitBDT: number;
+}
+
+export interface PersonalReportResponse {
+  rangeKey: "today" | "yesterday" | "7d" | "custom";
+  startDate: string;
+  endDate: string;
+  timezoneLabel: string;
+  depositBDT: number;
+  withdrawBDT: number;
+  validBetBDT: number;
+  winBDT: number;
+  bonusBDT: number;
+  rebateBDT: number;
+  netProfitBDT: number;
+  totalTransactionsCount: number;
+  hasData: boolean;
+  dailyRows: PersonalReportDailyRow[];
+}
+
+export interface RebateHistoryItem {
+  id: string;
+  rebateDate: string;
+  slotBDT: number;
+  liveBDT: number;
+  sportsBDT: number;
+  pokerBDT: number;
+  fishBDT: number;
+  totalBDT: number;
+  createdAt: string;
+}
+
+export interface RebateSummary {
+  date: string;
+  timezoneLabel: string;
+  vipTier: VipTierName;
+  rebateRatePercent: number;
+  slotBDT: number;
+  liveBDT: number;
+  sportsBDT: number;
+  pokerBDT: number;
+  fishBDT: number;
+  totalBDT: number;
+  canClaim: boolean;
+  history: RebateHistoryItem[];
+}
+
+export interface RebateClaimResult {
+  claimedBDT: number;
+  message: string;
+  balance: WalletBalance;
+  summary: RebateSummary;
 }

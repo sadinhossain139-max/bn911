@@ -2,7 +2,9 @@ import * as React from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Badge } from "@/components/ui/badge";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import { COMPLIANCE_COPY } from "@/lib/mock-data";
 
 export function Footer() {
@@ -11,9 +13,26 @@ export function Footer() {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-display text-lg font-bold tracking-tight text-foreground">
-              BN<span className="text-primary">911</span>
-            </span>
+            <Link href="/" className="group flex items-center gap-2.5">
+              <span className="bn-logo-glow flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform group-hover:scale-105">
+                <AssetImage
+                  src={CUSTOM_ASSETS.SITE_LOGO}
+                  alt="BN911"
+                  width={36}
+                  height={36}
+                  eager
+                  className="h-full w-full object-cover"
+                  fallback={
+                    <span className="font-display text-xs font-black text-[#F5B82E]">
+                      BN
+                    </span>
+                  }
+                />
+              </span>
+              <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
+                BN<span className="text-primary">911</span>
+              </span>
+            </Link>
             <Badge variant="danger" className="font-numeric font-bold">
               ১৮+
             </Badge>

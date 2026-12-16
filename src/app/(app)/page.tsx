@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  CalendarCheck2,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -180,10 +181,6 @@ function LobbyContent() {
   const favorites = useAppStore((state) => state.favorites);
   const globalSearch = useAppStore((state) => state.globalSearch);
   const setGlobalSearch = useAppStore((state) => state.setGlobalSearch);
-  const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
-  const setWithdrawModalOpen = useAppStore(
-    (state) => state.setWithdrawModalOpen
-  );
   const setNoticeBoardOpen = useAppStore((state) => state.setNoticeBoardOpen);
 
   const [favoritesOnly, setFavoritesOnly] = React.useState(false);
@@ -337,7 +334,7 @@ function LobbyContent() {
       router.push("/auth/login");
       return;
     }
-    setDepositModalOpen(true);
+    router.push("/deposit");
   };
 
   const handleWithdrawClick = () => {
@@ -345,7 +342,7 @@ function LobbyContent() {
       router.push("/auth/login");
       return;
     }
-    setWithdrawModalOpen(true);
+    router.push("/withdraw");
   };
 
   const hotGamesList = React.useMemo(() => {
@@ -488,7 +485,7 @@ function LobbyContent() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-3.5">
+    <div className="bn-lobby-backdrop mx-auto max-w-6xl space-y-3.5">
       {/* 1. Scrolling Notice Marquee Pill */}
       <button
         type="button"
@@ -519,7 +516,7 @@ function LobbyContent() {
         <button
           type="button"
           onClick={handleDepositClick}
-          className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-[#126861] bg-[#04302E] px-3 shadow-sm transition-all hover:border-[#F5B82E]/70 active:scale-[0.98]"
+          className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-[#126861] bg-gradient-to-b from-[#0A4B47] to-[#04302E] px-3 shadow-md transition-all hover:border-[#F5B82E]/70 active:scale-[0.98]"
         >
           <Wallet
             className="h-5 w-5 shrink-0 text-[#F59E0B]"
@@ -533,7 +530,7 @@ function LobbyContent() {
         <button
           type="button"
           onClick={handleWithdrawClick}
-          className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-[#126861] bg-[#04302E] px-3 shadow-sm transition-all hover:border-[#F5B82E]/70 active:scale-[0.98]"
+          className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-[#126861] bg-gradient-to-b from-[#0A4B47] to-[#04302E] px-3 shadow-md transition-all hover:border-[#F5B82E]/70 active:scale-[0.98]"
         >
           <CreditCard
             className="h-5 w-5 shrink-0 text-[#F59E0B]"
@@ -544,6 +541,30 @@ function LobbyContent() {
           </span>
         </button>
       </div>
+
+      {/* 3b. Daily Sign-In Quick Strip */}
+      <Link
+        href="/rewards?tab=checkin"
+        className="group flex items-center justify-between gap-2.5 rounded-xl border border-[#F5B82E]/35 bg-gradient-to-r from-[#0A4B47]/95 via-[#073E3B] to-[#042D2B] px-3 py-2.5 shadow-sm transition-all hover:border-[#F5B82E]/75"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F5B82E]/45 bg-[#042624] text-[#F5B82E] shadow-inner">
+            <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-xs font-extrabold text-[#FFD15C]">
+              ৭ দিনের ডেইলি সাইন-ইন বোনাস
+            </p>
+            <p className="truncate text-[11px] font-medium text-[#A7D8D1]">
+              আজকে অন্তত ৳১০০ ডিপোজিট করে প্রতিদিন বোনাস আনলক করুন
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-[#F5B82E] to-[#FFD15C] px-2.5 py-1 text-[11px] font-black text-[#042E2C] transition-transform group-hover:scale-105">
+          ক্লেইম
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      </Link>
 
       {/* 4. Horizontal Category Filter Strip + Compact Search */}
       <div className="space-y-2.5">
@@ -794,7 +815,7 @@ function LobbyContent() {
 
       {/* 8. BN911 Crest + 18+ Compliance Row (100% BN911 Original) */}
       <section className="flex items-start gap-3.5 pt-2">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#F5B82E]/70 bg-[#042624] shadow-lg">
+        <div className="bn-logo-glow flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#F5B82E]/70 shadow-lg">
           <AssetImage
             src={CUSTOM_ASSETS.SITE_LOGO}
             alt="BN911 Official Seal"

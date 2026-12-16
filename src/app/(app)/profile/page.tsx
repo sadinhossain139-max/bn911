@@ -16,8 +16,6 @@ import {
   Copy,
   Crown,
   Download,
-  Eye,
-  EyeOff,
   Gift,
   Headphones,
   History,
@@ -39,6 +37,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { AssetImage } from "@/components/common/AssetImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -48,9 +47,9 @@ import {
   IS_LIVE_API,
   getBetHistory,
   getNotifications,
-  setWithdrawPassword,
   updateProfile,
 } from "@/lib/api";
+import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import type { BetHistoryItem, BetHistoryResponse } from "@/lib/types";
 import { cn, formatBDT } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -83,10 +82,6 @@ export default function ProfileMemberCenterPage() {
     (state) => state.syncBalanceFromServer
   );
   const signOut = useAppStore((state) => state.signOut);
-  const setDepositModalOpen = useAppStore((state) => state.setDepositModalOpen);
-  const setWithdrawModalOpen = useAppStore(
-    (state) => state.setWithdrawModalOpen
-  );
   const setAppDownloadModalOpen = useAppStore(
     (state) => state.setAppDownloadModalOpen
   );
@@ -108,18 +103,8 @@ export default function ProfileMemberCenterPage() {
   const [editError, setEditError] = React.useState<string | null>(null);
   const [savingProfile, setSavingProfile] = React.useState(false);
 
-  // Withdraw PIN Modal State
-  const [pinModalOpen, setPinModalOpen] = React.useState(false);
-  const [currentPin, setCurrentPin] = React.useState("");
-  const [newPin, setNewPin] = React.useState("");
-  const [confirmPin, setConfirmPin] = React.useState("");
-  const [showPins, setShowPins] = React.useState(false);
-  const [pinError, setPinError] = React.useState<string | null>(null);
-  const [savingPin, setSavingPin] = React.useState(false);
-
-  // Bet History & P&L Modal State
+  // Bet History Modal State
   const [betHistoryOpen, setBetHistoryOpen] = React.useState(false);
-  const [pnlModalOpen, setPnlModalOpen] = React.useState(false);
   const [betTypeFilter, setBetTypeFilter] = React.useState<
     "all" | "bet" | "win" | "rollback"
   >("all");
@@ -154,11 +139,6 @@ export default function ProfileMemberCenterPage() {
     if (!betHistoryOpen) return;
     void loadBetData(betPage, betTypeFilter);
   }, [betHistoryOpen, betPage, betTypeFilter, loadBetData]);
-
-  const handleOpenPnlModal = () => {
-    setPnlModalOpen(true);
-    void loadBetData(1, "all");
-  };
 
   const handleOpenMessages = () => {
     setMessagesOpen(true);
@@ -238,68 +218,10 @@ export default function ProfileMemberCenterPage() {
     }
   };
 
-  const openWithdrawPinModal = () => {
-    setCurrentPin("");
-    setNewPin("");
-    setConfirmPin("");
-    setShowPins(false);
-    setPinError(null);
-    setPinModalOpen(true);
-  };
-
-  const handleSaveWithdrawPin = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
-    const cleanedNew = newPin.trim();
-    const cleanedConfirm = confirmPin.trim();
-    const hasExisting = Boolean(user?.hasWithdrawPassword);
-
-    if (hasExisting && !currentPin.trim()) {
-      setPinError("বর্তমান উত্তোলন পাসওয়ার্ড লিখুন।");
-      return;
-    }
-    if (cleanedNew.length < 4 || cleanedNew.length > 20) {
-      setPinError("নতুন উত্তোলন পাসওয়ার্ড ৪ থেকে ২০ অক্ষরের মধ্যে হতে হবে।");
-      return;
-    }
-    if (cleanedNew !== cleanedConfirm) {
-      setPinError("নতুন পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মেলেনি।");
-      return;
-    }
-
-    setPinError(null);
-    setSavingPin(true);
-    try {
-      await setWithdrawPassword({
-        currentPassword: hasExisting ? currentPin.trim() : undefined,
-        newPassword: cleanedNew,
-        confirmPassword: cleanedConfirm,
-      });
-      if (user) {
-        setUser({ ...user, hasWithdrawPassword: true });
-      }
-      toast({
-        title: "উত্তোলন পাসওয়ার্ড সংরক্ষিত হয়েছে",
-        description: "এখন থেকে উত্তোলনের সময় এই পাসওয়ার্ডটি ব্যবহৃত হবে।",
-        variant: "success",
-      });
-      setPinModalOpen(false);
-    } catch (err) {
-      setPinError(
-        err instanceof Error ? err.message : "পাসওয়ার্ড আপডেট করা যায়নি।"
-      );
-    } finally {
-      setSavingPin(false);
-    }
-  };
-
   const handleSignOut = () => {
     signOut();
     router.push("/auth/login");
   };
-
-  const hasPin = Boolean(user?.hasWithdrawPassword);
 
   if (authHydrating) {
     return (
@@ -331,8 +253,20 @@ export default function ProfileMemberCenterPage() {
         </div>
 
         <div className="-mt-10 mx-3 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center shadow-md sm:mx-0">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-[#F5E0B8] bg-[#FDF4E3] text-[#C88A20]">
-            <UserIcon className="h-7 w-7" aria-hidden="true" />
+          <span className="bn-logo-glow mx-auto mb-3 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl shadow-md">
+            <AssetImage
+              src={CUSTOM_ASSETS.SITE_LOGO}
+              alt="BN911"
+              width={64}
+              height={64}
+              eager
+              className="h-full w-full object-cover"
+              fallback={
+                <span className="flex h-full w-full items-center justify-center bg-[#FDF4E3] text-[#C88A20]">
+                  <UserIcon className="h-7 w-7" aria-hidden="true" />
+                </span>
+              }
+            />
           </span>
           <h2 className="font-display text-lg font-extrabold text-[#111827]">
             BN911 মেম্বার সেন্টার
@@ -384,7 +318,7 @@ export default function ProfileMemberCenterPage() {
     {
       label: "Profit & Loss",
       icon: TrendingUp,
-      onClick: handleOpenPnlModal,
+      href: "/report",
     },
     {
       label: "Deposit Record",
@@ -404,12 +338,12 @@ export default function ProfileMemberCenterPage() {
     {
       label: "My Account",
       icon: UserCheck,
-      onClick: openEditProfileModal,
+      href: "/account",
     },
     {
       label: "Security Center",
       icon: ShieldCheck,
-      onClick: openWithdrawPinModal,
+      href: "/security",
     },
     {
       label: "Invite Friends",
@@ -425,7 +359,7 @@ export default function ProfileMemberCenterPage() {
     {
       label: "Rebate",
       icon: Coins,
-      href: "/vip",
+      href: "/rebate",
     },
     {
       label: "Internal Message",
@@ -483,7 +417,7 @@ export default function ProfileMemberCenterPage() {
       </div>
 
       {/* Floating Frosted Silver/Pearl VIP Member Card */}
-      <div className="relative -mt-20 mx-3 overflow-hidden rounded-2xl border border-white/90 bg-gradient-to-br from-[#F6F8FB] via-[#E6ECF2] to-[#D4DFE8] p-4 shadow-[0_8px_24px_rgba(15,23,42,0.12)] sm:mx-0">
+      <div className="relative -mt-20 mx-3 overflow-hidden rounded-2xl border border-white/90 bg-gradient-to-br from-[#F6F8FB] via-[#E6ECF2] to-[#D4DFE8] p-4 shadow-[0_10px_28px_rgba(15,23,42,0.14)] sm:mx-0">
         {/* Embossed silver medal/crown watermark */}
         <Crown
           className="pointer-events-none absolute right-3 top-6 h-28 w-28 text-slate-500/10"
@@ -566,29 +500,26 @@ export default function ProfileMemberCenterPage() {
 
         {/* 3 Glossy White 3D Pill Buttons */}
         <div className="mt-3 grid grid-cols-3 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setDepositModalOpen(true)}
+          <Link
+            href="/deposit"
             className="flex items-center justify-center rounded-full border border-white/95 bg-gradient-to-b from-white to-[#F1F5F9] px-2 py-2 text-xs font-extrabold text-[#1E293B] shadow-[0_3px_8px_rgba(15,23,42,0.1)] transition-transform active:scale-[0.98]"
           >
             Deposit
-          </button>
+          </Link>
 
-          <button
-            type="button"
-            onClick={() => setWithdrawModalOpen(true)}
+          <Link
+            href="/withdraw"
             className="flex items-center justify-center rounded-full border border-white/95 bg-gradient-to-b from-white to-[#F1F5F9] px-2 py-2 text-xs font-extrabold text-[#1E293B] shadow-[0_3px_8px_rgba(15,23,42,0.1)] transition-transform active:scale-[0.98]"
           >
             Withdrawal
-          </button>
+          </Link>
 
-          <button
-            type="button"
-            onClick={openWithdrawPinModal}
+          <Link
+            href="/security"
             className="flex items-center justify-center rounded-full border border-white/95 bg-gradient-to-b from-white to-[#F1F5F9] px-2 py-2 text-xs font-extrabold text-[#1E293B] shadow-[0_3px_8px_rgba(15,23,42,0.1)] transition-transform active:scale-[0.98]"
           >
             <span className="truncate">Withdraw PIN</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -767,141 +698,6 @@ export default function ProfileMemberCenterPage() {
         </form>
       </Modal>
 
-      {/* Set / Change Withdrawal Password Modal */}
-      <Modal
-        open={pinModalOpen}
-        onClose={() => setPinModalOpen(false)}
-        title={
-          hasPin
-            ? "উত্তোলন পাসওয়ার্ড পরিবর্তন করুন"
-            : "উত্তোলন পাসওয়ার্ড সেট করুন"
-        }
-        description="আপনার BDT উত্তোলনের নিরাপত্তার জন্য ৪-২০ অক্ষরের একটি গোপন পাসওয়ার্ড সংরক্ষণ করুন।"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={() => setPinModalOpen(false)}
-              disabled={savingPin}
-            >
-              বাতিল
-            </Button>
-            <Button
-              type="submit"
-              form="bn911-profile-pin-form"
-              variant="primary"
-              size="md"
-              disabled={savingPin}
-            >
-              {savingPin ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  সংরক্ষণ হচ্ছে...
-                </>
-              ) : (
-                "পাসওয়ার্ড সংরক্ষণ করুন"
-              )}
-            </Button>
-          </div>
-        }
-      >
-        <form
-          id="bn911-profile-pin-form"
-          onSubmit={handleSaveWithdrawPin}
-          noValidate
-          className="space-y-4"
-        >
-          {hasPin ? (
-            <div className="space-y-1.5">
-              <label
-                htmlFor="profile-current-pin"
-                className="block text-xs font-semibold text-foreground"
-              >
-                বর্তমান উত্তোলন পাসওয়ার্ড
-              </label>
-              <Input
-                id="profile-current-pin"
-                type={showPins ? "text" : "password"}
-                autoComplete="current-password"
-                value={currentPin}
-                onChange={(e) => {
-                  setCurrentPin(e.target.value);
-                  setPinError(null);
-                }}
-                placeholder="বর্তমান পাসওয়ার্ড লিখুন"
-              />
-            </div>
-          ) : null}
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-new-pin"
-              className="block text-xs font-semibold text-foreground"
-            >
-              নতুন উত্তোলন পাসওয়ার্ড
-            </label>
-            <div className="relative">
-              <Input
-                id="profile-new-pin"
-                type={showPins ? "text" : "password"}
-                autoComplete="new-password"
-                value={newPin}
-                onChange={(e) => {
-                  setNewPin(e.target.value);
-                  setPinError(null);
-                }}
-                placeholder="৪-৬ সংখ্যার পাসওয়ার্ড লিখুন"
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPins((prev) => !prev)}
-                aria-label={showPins ? "Hide passwords" : "Show passwords"}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                {showPins ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-confirm-pin"
-              className="block text-xs font-semibold text-foreground"
-            >
-              পাসওয়ার্ড নিশ্চিত করুন
-            </label>
-            <Input
-              id="profile-confirm-pin"
-              type={showPins ? "text" : "password"}
-              autoComplete="new-password"
-              value={confirmPin}
-              onChange={(e) => {
-                setConfirmPin(e.target.value);
-                setPinError(null);
-              }}
-              placeholder="আবার নতুন পাসওয়ার্ড লিখুন"
-            />
-          </div>
-
-          {pinError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-btn border border-danger/35 bg-danger/10 px-3 py-2.5 text-xs text-danger"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{pinError}</span>
-            </div>
-          ) : null}
-        </form>
-      </Modal>
-
       {/* Bet History Modal */}
       <Modal
         open={betHistoryOpen}
@@ -1003,75 +799,6 @@ export default function ProfileMemberCenterPage() {
             </div>
           ) : null}
         </div>
-      </Modal>
-
-      {/* Profit & Loss Summary Modal */}
-      <Modal
-        open={pnlModalOpen}
-        onClose={() => setPnlModalOpen(false)}
-        title="লাভ ও ক্ষতি সারাংশ (Profit & Loss)"
-        description="আপনার অ্যাকাউন্টের মোট বেট ও জয়ের হিসাব।"
-      >
-        {loadingBets ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-border bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold text-muted-foreground">
-                  মোট বেট সংখ্যা
-                </p>
-                <p className="mt-1 font-mono text-lg font-black text-foreground">
-                  {betData?.totalBetsCount ?? 0}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold text-muted-foreground">
-                  মোট ওয়েজার
-                </p>
-                <p className="mt-1 font-mono text-lg font-black text-foreground">
-                  {formatBDT(betData?.totalWageredBDT ?? 0)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-[11px] font-semibold text-emerald-700">
-                  মোট জয় (Won)
-                </p>
-                <p className="mt-1 font-mono text-lg font-black text-emerald-700">
-                  {formatBDT(betData?.totalWonBDT ?? 0)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#F5E0B8] bg-[#FDF4E3] p-3">
-                <p className="text-[11px] font-semibold text-[#9A6712]">
-                  নিট ফলাফল (Net P&L)
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 font-mono text-lg font-black",
-                    (betData?.totalWonBDT ?? 0) -
-                      (betData?.totalWageredBDT ?? 0) >=
-                      0
-                      ? "text-emerald-700"
-                      : "text-rose-600"
-                  )}
-                >
-                  {formatBDT(
-                    (betData?.totalWonBDT ?? 0) - (betData?.totalWageredBDT ?? 0),
-                    { showSign: true }
-                  )}
-                </p>
-              </div>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              বিস্তারিত ডিপোজিট ও উত্তোলন রেকর্ড দেখতে Transaction History ব্যবহার করুন।
-            </p>
-          </div>
-        )}
       </Modal>
 
       {/* Internal Message / Notifications Modal */}
