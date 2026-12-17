@@ -27,7 +27,7 @@ export function SurpriseBonusFab() {
     <button
       type="button"
       onClick={() => setLuckyWheelOpen(true)}
-      aria-label="Open BN911 Lucky Spin & Rewards"
+      aria-label="Open BN911 Reward Center"
       className="fixed bottom-[132px] right-2.5 z-30 flex flex-col items-center transition-transform hover:scale-105 active:scale-95 lg:bottom-24 lg:right-5"
     >
       <div className="flex h-14 w-14 items-center justify-center">

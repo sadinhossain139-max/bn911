@@ -13,7 +13,7 @@ import { AppDownloadStrip } from "@/components/lobby/AppDownloadStrip";
 import { NoticeBoardModal } from "@/components/lobby/NoticeBoardModal";
 import { NotificationSystemOverlay } from "@/components/lobby/NotificationSystemOverlay";
 import { SurpriseBonusFab } from "@/components/lobby/SurpriseBonusFab";
-import { LuckyWheelModal } from "@/components/rewards/LuckyWheelModal";
+import { RewardCenterModal } from "@/components/rewards/RewardCenterModal";
 import { Toaster } from "@/components/ui/toast";
 import { DepositModal } from "@/components/wallet/DepositModal";
 import { WithdrawModal } from "@/components/wallet/WithdrawModal";
@@ -197,7 +197,7 @@ export function AppShell({ children }: AppShellProps) {
           <NoticeBoardModal />
           <NotificationSystemOverlay />
           {!isDedicatedSubpage ? <SurpriseBonusFab /> : null}
-          <LuckyWheelModal />
+          <RewardCenterModal />
         </>
       ) : null}
 

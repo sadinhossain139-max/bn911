@@ -1,11 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Shield, ShieldCheck, Zap } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
-import { AssetImage } from "@/components/common/AssetImage";
-import { Badge } from "@/components/ui/badge";
 import { Toaster } from "@/components/ui/toast";
-import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 
 export default function AuthLayout({
   children,
@@ -13,85 +10,79 @@ export default function AuthLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="clean-white-theme relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-background text-foreground">
-      {/* Subtle radial emerald backdrop accent */}
+    <div className="emerald-lobby-theme relative flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-[#053835] text-white">
+      {/* Atmospheric Emerald Stadium & Trophy Silhouette Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(5,150,105,0.06),transparent_55%)]"
-      />
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        {/* Subtle photographic banner layer tinted deep monochrome emerald */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/hero-banner-1.png"
+          alt=""
+          className="h-full w-full scale-110 object-cover opacity-[0.13] grayscale contrast-125 mix-blend-luminosity"
+        />
 
-      {/* Minimal auth header */}
-      <header className="relative z-10 border-b border-border/60 bg-canvas/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="group flex items-center gap-2.5 rounded-btn py-1"
-            aria-label="BN911 Home"
-          >
-            <span className="bn-logo-glow relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-transform group-hover:scale-105">
-              <AssetImage
-                src={CUSTOM_ASSETS.SITE_LOGO}
-                alt="BN911"
-                width={36}
-                height={36}
-                eager
-                className="h-full w-full object-cover"
-                fallback={
-                  <span className="relative flex h-full w-full items-center justify-center text-[#F5B82E]">
-                    <Shield className="h-5 w-5" aria-hidden="true" />
-                    <Zap
-                      className="absolute h-2.5 w-2.5 fill-primary text-primary"
-                      aria-hidden="true"
-                    />
-                  </span>
-                }
-              />
-            </span>
-            <span className="font-display text-xl font-bold tracking-tight text-foreground">
-              BN<span className="text-primary">911</span>
-            </span>
-          </Link>
+        {/* Stadium floodlight beams & emerald radial atmosphere */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(46,230,184,0.16),transparent_52%),radial-gradient(ellipse_at_bottom,rgba(3,34,33,0.92),transparent_70%)]" />
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Lobby
-          </Link>
-        </div>
+        {/* Celebratory sports / stadium silhouette watermark */}
+        <svg
+          viewBox="0 0 420 760"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full opacity-[0.14]"
+        >
+          <defs>
+            <linearGradient id="bn-auth-beam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#053835" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {/* Stadium spotlight beams */}
+          <polygon points="0,0 140,0 240,480 40,480" fill="url(#bn-auth-beam)" />
+          <polygon points="280,0 420,0 380,480 180,480" fill="url(#bn-auth-beam)" />
+          {/* Subtle stadium arc */}
+          <ellipse
+            cx="210"
+            cy="560"
+            rx="240"
+            ry="110"
+            fill="none"
+            stroke="#2EE6B8"
+            strokeWidth="2"
+            strokeOpacity="0.22"
+          />
+          {/* Stylized victory figures silhouettes */}
+          <g fill="#2EE6B8" fillOpacity="0.32">
+            <circle cx="92" cy="285" r="24" />
+            <path d="M44 430 C48 345 136 345 140 430 L152 560 L32 560 Z" />
+            <circle cx="322" cy="272" r="26" />
+            <path d="M270 425 C276 332 368 332 374 425 L388 565 L256 565 Z" />
+            <circle cx="210" cy="310" r="28" />
+            <path d="M150 455 C158 360 262 360 270 455 L286 610 L134 610 Z" />
+          </g>
+        </svg>
+
+        {/* Deep emerald vignette so form inputs stay ultra-legible */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#04312F]/85 via-[#053835]/72 to-[#032625]/92" />
+      </div>
+
+      {/* Minimal Top Back Button matching reference */}
+      <header className="relative z-10 flex h-12 items-center px-3 pt-1">
+        <Link
+          href="/"
+          aria-label="Back to BN911 Lobby"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#F5C42E] transition-colors hover:bg-white/10"
+        >
+          <ChevronLeft className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
+        </Link>
       </header>
 
-      {/* Centered auth card slot */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md">{children}</div>
+      {/* Centered Floating Auth Form */}
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-start px-5 pb-10 pt-2 sm:justify-center sm:px-6">
+        <div className="w-full max-w-[400px]">{children}</div>
       </main>
-
-      {/* Minimal compliance footer strip */}
-      <footer className="relative z-10 border-t border-border/60 bg-card/60 px-4 py-4">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          <Badge variant="danger" className="font-numeric font-bold">
-            18+ Only
-          </Badge>
-          <Link
-            href="/responsible-gaming"
-            className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ShieldCheck
-              className="h-3.5 w-3.5 text-teal-400"
-              aria-hidden="true"
-            />
-            Responsible Gaming
-          </Link>
-          <span className="text-border" aria-hidden="true">
-            •
-          </span>
-          <span>
-            Single-currency <strong className="font-numeric text-foreground">BDT (৳)</strong>{" "}
-            seamless wallet
-          </span>
-        </div>
-      </footer>
 
       <Toaster />
     </div>
