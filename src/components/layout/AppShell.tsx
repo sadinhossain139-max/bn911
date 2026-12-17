@@ -11,6 +11,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { AppDownloadModal } from "@/components/lobby/AppDownloadModal";
 import { AppDownloadStrip } from "@/components/lobby/AppDownloadStrip";
 import { NoticeBoardModal } from "@/components/lobby/NoticeBoardModal";
+import { NotificationSystemOverlay } from "@/components/lobby/NotificationSystemOverlay";
 import { SurpriseBonusFab } from "@/components/lobby/SurpriseBonusFab";
 import { LuckyWheelModal } from "@/components/rewards/LuckyWheelModal";
 import { Toaster } from "@/components/ui/toast";
@@ -54,7 +55,8 @@ export function AppShell({ children }: AppShellProps) {
     pathname === "/account" ||
     pathname === "/report" ||
     pathname === "/security" ||
-    pathname === "/referral";
+    pathname === "/referral" ||
+    pathname === "/checkin";
 
   const hasCustomMobileHeader =
     pathname === "/profile" || pathname === "/rewards" || isDedicatedSubpage;
@@ -193,6 +195,7 @@ export function AppShell({ children }: AppShellProps) {
       {!isRgRoute ? (
         <>
           <NoticeBoardModal />
+          <NotificationSystemOverlay />
           {!isDedicatedSubpage ? <SurpriseBonusFab /> : null}
           <LuckyWheelModal />
         </>

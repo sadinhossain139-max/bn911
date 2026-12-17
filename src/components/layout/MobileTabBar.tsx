@@ -6,23 +6,34 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
+  CalendarCheck2,
+  Coins,
   Crown,
+  Dices,
+  Download,
+  Flame,
+  FolderHeart,
+  Gamepad2,
   Gem,
   Gift,
+  Headphones,
   Home,
   LogOut,
+  Rocket,
+  Settings,
   Share2,
   Shield,
   ShieldCheck,
+  Target,
+  Trophy,
+  Tv,
+  Users,
   X,
   Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { AssetImage } from "@/components/common/AssetImage";
-import {
-  isNavItemActive,
-  NAV_GROUPS,
-} from "@/components/layout/Sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CUSTOM_ASSETS } from "@/lib/custom-assets";
@@ -170,56 +181,119 @@ function MobileTabsInner() {
   );
 }
 
+interface DrawerTile {
+  label: string;
+  href?: string;
+  icon: LucideIcon;
+  tone: "coral" | "gold" | "teal" | "emerald";
+  onClick?: () => void;
+}
+
 function MobileDrawerLinks({ onClose }: { onClose: () => void }) {
   const pathname = usePathname();
   const isAdmin = useAppStore((state) => Boolean(state.user?.isAdmin));
+  const setAppDownloadModalOpen = useAppStore(
+    (state) => state.setAppDownloadModalOpen
+  );
+
+  const tiles: DrawerTile[] = [
+    { label: "Hot Games", href: "/", icon: Flame, tone: "coral" },
+    { label: "Invite friends", href: "/referral", icon: Users, tone: "teal" },
+    { label: "Favorites", href: "/?favorites=1", icon: FolderHeart, tone: "coral" },
+    { label: "Promotion", href: "/promotions", icon: Gift, tone: "gold" },
+    { label: "Slots", href: "/?category=slots", icon: Dices, tone: "coral" },
+    { label: "My Rewards", href: "/rewards", icon: Award, tone: "gold" },
+    { label: "Live Casino", href: "/?category=live-casino", icon: Tv, tone: "coral" },
+    { label: "My Rebates", href: "/rebate", icon: Coins, tone: "gold" },
+    { label: "Sports", href: "/?category=sports", icon: Trophy, tone: "coral" },
+    { label: "VIP", href: "/vip", icon: Gem, tone: "gold" },
+    { label: "Crash", href: "/crash", icon: Rocket, tone: "coral" },
+    { label: "Sign In", href: "/checkin", icon: CalendarCheck2, tone: "gold" },
+    { label: "Mission", href: "/promotions", icon: Target, tone: "gold" },
+    { label: "Support", href: "/support", icon: Headphones, tone: "teal" },
+    { label: "Arcade", href: "/?category=slots", icon: Gamepad2, tone: "coral" },
+    {
+      label: "APP Download",
+      icon: Download,
+      tone: "emerald",
+      onClick: () => {
+        onClose();
+        setAppDownloadModalOpen(true);
+      },
+    },
+  ];
+
+  const toneClasses: Record<DrawerTile["tone"], string> = {
+    coral: "text-[#D97762]",
+    gold: "text-[#D4A43A]",
+    teal: "text-[#2EE6B8]",
+    emerald: "text-[#34D399]",
+  };
 
   return (
     <nav
       aria-label="Mobile menu links"
-      className="flex-1 space-y-5 overflow-y-auto px-4 py-4 scrollbar-thin"
+      className="flex-1 overflow-y-auto px-3 py-3 scrollbar-thin"
     >
-      {NAV_GROUPS.map((group) => {
-        const visibleItems = group.items.filter(
-          (item) => !item.adminOnly || isAdmin
-        );
-        if (visibleItems.length === 0) return null;
+      <div className="grid grid-cols-2 gap-2.5">
+        {tiles.map((tile) => {
+          const Icon = tile.icon;
+          const active = Boolean(tile.href && pathname === tile.href);
+          const cardClass = cn(
+            "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-all active:scale-[0.97]",
+            active
+              ? "border-[#F5B82E]/80 bg-[#074441] shadow-md"
+              : "border-[#0F5E59]/70 bg-[#04302E] hover:border-[#2EE6B8]/50 hover:bg-[#063E3B]"
+          );
 
-        return (
-          <div key={group.title} className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {group.title}
-            </p>
-            {visibleItems.map((item) => {
-              const Icon = item.icon;
-              const active = isNavItemActive(item, pathname, null);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm font-medium transition-colors",
-                    active
-                      ? item.accent === "gold"
-                        ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-300"
-                        : "bg-primary/10 text-primary ring-1 ring-inset ring-primary/30"
-                      : item.accent === "gold"
-                        ? "text-amber-700 hover:bg-amber-50"
-                        : item.accent === "admin"
-                          ? "bg-emerald-50/70 font-semibold text-emerald-700 hover:bg-emerald-100/70"
-                          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        );
-      })}
+          if (tile.onClick) {
+            return (
+              <button
+                key={tile.label}
+                type="button"
+                onClick={tile.onClick}
+                className={cardClass}
+              >
+                <Icon
+                  className={cn("h-6 w-6", toneClasses[tile.tone])}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-bold leading-tight text-[#E6F7F5]">
+                  {tile.label}
+                </span>
+              </button>
+            );
+          }
+
+          return (
+            <Link
+              key={tile.label}
+              href={tile.href ?? "/"}
+              onClick={onClose}
+              className={cardClass}
+            >
+              <Icon
+                className={cn("h-6 w-6", toneClasses[tile.tone])}
+                aria-hidden="true"
+              />
+              <span className="text-xs font-bold leading-tight text-[#E6F7F5]">
+                {tile.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {isAdmin ? (
+        <Link
+          href="/admin"
+          onClick={onClose}
+          className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-[#F5B82E]/60 bg-[#0A4B47] px-3 py-2.5 text-xs font-extrabold text-[#FFD15C] shadow-sm"
+        >
+          <Settings className="h-4 w-4" aria-hidden="true" />
+          <span>Admin Panel (/admin)</span>
+        </Link>
+      ) : null}
     </nav>
   );
 }
@@ -272,7 +346,7 @@ export function MobileTabBar({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
               onClick={onCloseDrawer}
-              className="fixed inset-0 bg-slate-900/55 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
               aria-hidden="true"
             />
 
@@ -281,15 +355,15 @@ export function MobileTabBar({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
-              className="clean-white-theme relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-card text-foreground shadow-2xl"
+              className="relative z-10 flex h-full w-[82vw] max-w-[310px] flex-col border-r border-[#126861] bg-[#063836] text-white shadow-2xl"
             >
-              <div className="flex h-14 items-center justify-between border-b border-border px-4">
+              <div className="flex h-14 items-center justify-between border-b border-[#0F5E59] px-4">
                 <Link
                   href="/"
                   onClick={onCloseDrawer}
                   className="flex items-center gap-2"
                 >
-                  <span className="bn-logo-glow relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl text-primary-foreground">
+                  <span className="bn-logo-glow relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl text-white">
                     <AssetImage
                       src={CUSTOM_ASSETS.SITE_LOGO}
                       alt="BN911"
@@ -308,8 +382,8 @@ export function MobileTabBar({
                       }
                     />
                   </span>
-                  <span className="font-display text-lg font-bold tracking-tight text-foreground">
-                    BN<span className="text-primary">911</span>
+                  <span className="font-display text-lg font-black tracking-tight text-white">
+                    BN<span className="text-[#F5B82E]">911</span>
                   </span>
                 </Link>
 
@@ -317,21 +391,21 @@ export function MobileTabBar({
                   type="button"
                   onClick={onCloseDrawer}
                   aria-label="Close navigation drawer"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-btn text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#A7D8D1] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
 
               {isAuthenticated && user ? (
-                <div className="border-b border-border bg-secondary/70 px-4 py-3.5">
+                <div className="border-b border-[#0F5E59] bg-[#042D2B] px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-semibold text-foreground">
+                      <p className="truncate font-display text-sm font-bold text-white">
                         {user.displayName}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        @{user.username}
+                      <p className="truncate font-mono text-[11px] text-[#A7D8D1]">
+                        ID: {user.accountNumber || user.username}
                       </p>
                     </div>
                     <Badge variant="gold" className="shrink-0">
@@ -340,22 +414,30 @@ export function MobileTabBar({
                     </Badge>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between rounded-btn border border-border bg-card px-3 py-2 text-xs">
-                    <span className="text-muted-foreground">ব্যালেন্স (BDT)</span>
-                    <span className="font-numeric font-bold text-primary">
+                  <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#126861] bg-[#063836] px-3 py-1.5 text-xs">
+                    <span className="text-[#A7D8D1]">ব্যালেন্স (BDT)</span>
+                    <span className="font-numeric font-extrabold text-[#F5C451]">
                       {formatBDT(balance.availableBDT)}
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2 border-b border-border bg-secondary/60 p-4">
+                <div className="grid grid-cols-2 gap-2 border-b border-[#0F5E59] bg-[#042D2B] p-3">
                   <Link href="/auth/login" onClick={onCloseDrawer}>
-                    <Button variant="outline" size="sm" className="w-full">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full border-[#2EE6B8]/50 bg-transparent text-white hover:bg-white/10"
+                    >
                       Login
                     </Button>
                   </Link>
                   <Link href="/auth/register" onClick={onCloseDrawer}>
-                    <Button variant="primary" size="sm" className="w-full">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="w-full bg-gradient-to-b from-[#FFE066] to-[#E59E0B] font-extrabold text-[#111827]"
+                    >
                       Register
                     </Button>
                   </Link>
@@ -366,30 +448,33 @@ export function MobileTabBar({
                 <MobileDrawerLinks onClose={onCloseDrawer} />
               </React.Suspense>
 
-              <div className="space-y-3 border-t border-border p-4">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
+              <div className="space-y-2.5 border-t border-[#0F5E59] bg-[#042D2B] p-3">
+                <div className="flex items-center justify-between text-xs text-[#A7D8D1]">
+                  <Link
+                    href="/responsible-gaming"
+                    onClick={onCloseDrawer}
+                    className="inline-flex items-center gap-1.5 hover:text-white"
+                  >
                     <ShieldCheck
-                      className="h-4 w-4 text-teal-600"
+                      className="h-4 w-4 text-[#2EE6B8]"
                       aria-hidden="true"
                     />
                     দায়িত্বশীল গেমিং
-                  </span>
+                  </Link>
                   <Badge variant="danger" className="font-numeric font-bold">
                     ১৮+
                   </Badge>
                 </div>
 
                 {isAuthenticated ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={handleSignOut}
-                    className="w-full text-danger hover:border-danger/40 hover:bg-danger/10"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 py-2 text-xs font-bold text-rose-200 transition-colors hover:bg-rose-500/20"
                   >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     সাইন আউট
-                  </Button>
+                  </button>
                 ) : null}
               </div>
             </motion.aside>

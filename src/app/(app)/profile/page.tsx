@@ -426,7 +426,7 @@ export default function ProfileMemberCenterPage() {
 
         {/* Top-right crimson Sign In > ribbon button */}
         <Link
-          href="/rewards?tab=checkin"
+          href="/checkin"
           className="absolute right-0 top-0 inline-flex items-center gap-1.5 rounded-bl-2xl rounded-tr-2xl bg-gradient-to-r from-[#EF4444] to-[#B91C1C] px-3.5 py-1.5 text-[11px] font-extrabold text-white shadow-md transition-transform hover:scale-[1.02]"
         >
           <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />

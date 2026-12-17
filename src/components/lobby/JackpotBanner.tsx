@@ -11,6 +11,64 @@ import { CUSTOM_ASSETS } from "@/lib/custom-assets";
 import type { Game } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+interface RollingOdometerDigitProps {
+  digit: number;
+  reducedMotion: boolean;
+  delayMs?: number;
+}
+
+function RollingOdometerDigit({
+  digit,
+  reducedMotion,
+  delayMs = 0,
+}: RollingOdometerDigitProps) {
+  const safeDigit = Number.isFinite(digit) ? Math.min(9, Math.max(0, digit)) : 0;
+
+  return (
+    <span
+      aria-hidden="true"
+      className="font-numeric relative inline-flex h-9 flex-1 max-w-[28px] shrink-0 overflow-hidden rounded-[6px] border border-slate-200/90 bg-gradient-to-b from-[#EDF2F7] via-white to-[#DCE3EC] text-lg font-black text-[#0B2220] shadow-[inset_0_2px_4px_rgba(15,23,42,0.16),0_3px_8px_rgba(0,0,0,0.35)] sm:h-12 sm:max-w-[38px] sm:text-2xl"
+    >
+      {/* Top & bottom cylindrical watch-drum shadows */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-2.5 bg-gradient-to-b from-slate-900/20 to-transparent"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-2.5 bg-gradient-to-t from-slate-900/20 to-transparent"
+      />
+      {/* Mechanical center split seam */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px bg-slate-300/65"
+      />
+
+      {/* Vertical 0-9 scrolling drum reel */}
+      <span
+        style={{
+          transform: `translate3d(0, -${safeDigit * 10}%, 0)`,
+          transitionDuration: reducedMotion ? "0ms" : "680ms",
+          transitionDelay: reducedMotion ? "0ms" : `${delayMs}ms`,
+          transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className="relative z-10 flex h-[1000%] w-full flex-col transition-transform will-change-transform"
+      >
+        {DIGITS.map((num) => (
+          <span
+            key={num}
+            className="flex h-[10%] w-full shrink-0 items-center justify-center leading-none"
+          >
+            {num}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function formatJackpotCharacters(amount: number): string[] {
   const safe = Math.max(0, amount);
   const fixed = safe.toFixed(2);
@@ -37,7 +95,7 @@ export function JackpotBanner({ games = [] }: JackpotBannerProps) {
       })
       .catch(() => {
         if (mounted) {
-          setPoolBDT(18453596);
+          setPoolBDT(110757954.53);
         }
       });
     return () => {
@@ -59,10 +117,13 @@ export function JackpotBanner({ games = [] }: JackpotBannerProps) {
   React.useEffect(() => {
     if (!isLoaded || reducedMotion) return;
     const interval = window.setInterval(() => {
-      setPoolBDT((prev) =>
-        prev === null ? null : prev + Math.floor(25 + Math.random() * 115)
-      );
-    }, 3000);
+      setPoolBDT((prev) => {
+        if (prev === null) return null;
+        // Realistic fractional increment so decimal and lower drums roll continuously like a mechanical watch
+        const delta = Math.round((2.17 + Math.random() * 68.43) * 100) / 100;
+        return Math.round((prev + delta) * 100) / 100;
+      });
+    }, 1850);
     return () => window.clearInterval(interval);
   }, [isLoaded, reducedMotion]);
 
@@ -123,18 +184,22 @@ export function JackpotBanner({ games = [] }: JackpotBannerProps) {
         </div>
       </div>
 
-      {/* Mechanical White Flip-Digit Row */}
+      {/* Mechanical Watch-Style Rolling Odometer Digit Row */}
       <div className="relative z-10 mt-1">
         {poolBDT === null ? (
           <Skeleton className="mx-auto h-9 w-full max-w-md bg-[#0A4B47]" />
         ) : (
-          <div className="flex flex-nowrap items-center justify-center gap-[3px] sm:gap-1.5">
+          <div
+            aria-label={`Progressive Jackpot ${chars.join("")} BDT`}
+            className="flex flex-nowrap items-center justify-center gap-[3px] sm:gap-1.5"
+          >
             {chars.map((ch, idx) => {
               const isSeparator = ch === "," || ch === ".";
               if (isSeparator) {
                 return (
                   <span
-                    key={`sep-${idx}`}
+                    key={`sep-${chars.length - idx}`}
+                    aria-hidden="true"
                     className={cn(
                       "font-numeric shrink-0 self-end pb-0.5 font-black text-[#F5B82E] drop-shadow",
                       ch === "," ? "text-base sm:text-xl" : "text-lg sm:text-2xl"
@@ -145,17 +210,14 @@ export function JackpotBanner({ games = [] }: JackpotBannerProps) {
                 );
               }
 
+              const fromRight = chars.length - 1 - idx;
               return (
-                <span
-                  key={`dig-${idx}`}
-                  className="font-numeric relative inline-flex h-9 flex-1 max-w-[28px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-slate-200 bg-gradient-to-b from-white via-[#F8FAFC] to-[#E2E8F0] text-lg font-black text-[#0B2220] shadow-md sm:h-12 sm:max-w-[38px] sm:text-2xl"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-slate-300/60"
-                  />
-                  <span className="relative z-10">{ch}</span>
-                </span>
+                <RollingOdometerDigit
+                  key={`slot-${fromRight}`}
+                  digit={Number(ch)}
+                  reducedMotion={reducedMotion}
+                  delayMs={Math.min(180, fromRight * 18)}
+                />
               );
             })}
           </div>

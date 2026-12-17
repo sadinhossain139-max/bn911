@@ -486,10 +486,9 @@ export default function RewardsHubPage() {
           <span className="text-sm font-extrabold tracking-wide">Bonus</span>
         </button>
 
-        {/* 2. Sign In -> 7-Day Daily Check-In Modal (Deposit + Wager Verified) */}
-        <button
-          type="button"
-          onClick={() => setCheckInOpen(true)}
+        {/* 2. Sign In -> Dedicated 7-Day Daily Check-In Page */}
+        <Link
+          href="/checkin"
           className="relative flex min-h-[144px] flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#49B5FF] to-[#3B7BFF] p-4 text-center text-white shadow-md transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
         >
           <span
@@ -527,7 +526,7 @@ export default function RewardsHubPage() {
               </span>
             )}
           </div>
-        </button>
+        </Link>
 
         {/* 3. Rescue fund -> VIP Cashback Modal */}
         <button
