@@ -72,6 +72,7 @@ export function NoticeBoardModal() {
 
   React.useEffect(() => {
     let active = true;
+    let openTimer: number | undefined;
     void getSiteNotices()
       .then((items) => {
         if (!active) return;
@@ -81,10 +82,14 @@ export function NoticeBoardModal() {
           try {
             const dismissedDate = window.localStorage.getItem(DISMISS_KEY);
             if (dismissedDate !== getTodayKey()) {
-              setNoticeBoardOpen(true);
+              openTimer = window.setTimeout(() => {
+                if (active) setNoticeBoardOpen(true);
+              }, 1200);
             }
           } catch {
-            setNoticeBoardOpen(true);
+            openTimer = window.setTimeout(() => {
+              if (active) setNoticeBoardOpen(true);
+            }, 1200);
           }
         }
       })
@@ -92,6 +97,7 @@ export function NoticeBoardModal() {
 
     return () => {
       active = false;
+      if (openTimer !== undefined) window.clearTimeout(openTimer);
     };
   }, [setNoticeBoardOpen]);
 

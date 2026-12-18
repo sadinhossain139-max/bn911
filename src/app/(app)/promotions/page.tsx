@@ -14,7 +14,6 @@ import {
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { claimPromotion, getPromotions } from "@/lib/api";
 import type { Promotion } from "@/lib/types";
@@ -238,7 +237,6 @@ export default function PromotionsPage() {
   const [backendPromotions, setBackendPromotions] = React.useState<Promotion[]>(
     []
   );
-  const [loading, setLoading] = React.useState(true);
   const [activeTab, setActiveTab] = React.useState<PromoFilterTab>("all");
   const [claimedSlugs, setClaimedSlugs] = React.useState<string[]>([]);
   const [selectedPromo, setSelectedPromo] =
@@ -257,10 +255,7 @@ export default function PromotionsPage() {
         if (!active) return;
         setBackendPromotions(items);
       })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -415,26 +410,11 @@ export default function PromotionsPage() {
       </div>
 
       {/* Full-Bleed Promo Banner Cards Stack */}
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="overflow-hidden rounded-2xl border border-[#126861] bg-[#042E2D]"
-            >
-              <Skeleton className="aspect-[16/8.2] w-full rounded-none bg-[#0A4B47]" />
-              <div className="flex items-center justify-between p-3.5">
-                <Skeleton className="h-5 w-48 bg-[#0A4B47]" />
-                <Skeleton className="h-8 w-20 rounded-lg bg-[#0A4B47]" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : filteredItems.length === 0 ? (
+      {filteredItems.length === 0 ? (
         <EmptyState
           icon={Gift}
-          title="এই ক্যাটাগরিতে কোনো প্রমোশন নেই"
-          description="সব BN911 বোনাস ও প্রমোশন দেখতে All ট্যাবে ফিরে যান।"
+          title="No promotions in this category"
+          description="Switch to All to explore every active BN911 bonus and reward offer."
           actionLabel="All Promotions"
           onAction={() => setActiveTab("all")}
         />

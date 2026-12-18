@@ -34,6 +34,7 @@ import { HeroImageSlider } from "@/components/lobby/HeroImageSlider";
 import { JackpotBanner } from "@/components/lobby/JackpotBanner";
 import { IS_LIVE_API, getGames, getProviders, getSiteNotices } from "@/lib/api";
 import { CUSTOM_ASSETS } from "@/lib/custom-assets";
+import { MOCK_GAMES } from "@/lib/mock-data";
 import type { Game, GameCategory, Provider, SiteNotice } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -85,9 +86,9 @@ const PROVIDER_WALL: Array<{
 ];
 
 const FALLBACK_NOTICES = [
-  "BN911 | প্রথম ডিপোজিটে ১০০% পর্যন্ত ওয়েলকাম বোনাস • ইনস্ট্যান্ট bKash ও Nagad পেমেন্ট",
-  "BN911 | প্রতিদিন রিওয়ার্ড হাবে স্পিন ও ডেইলি চেক-ইন অফার চালু রয়েছে",
-  "১৮+ বছরের প্রাপ্তবয়স্কদের জন্য নিরাপদ ও দায়িত্বশীল গেমিং প্ল্যাটফর্ম — BN911",
+  "BN911 | 100% First Deposit Welcome Bonus up to ৳10,000 • Instant bKash & Nagad",
+  "BN911 | Daily Sign-In Rewards, Turnover Rebates & VIP Cashback Live Now",
+  "18+ Adults Only • Server-Verified BDT Seamless Wallet & Responsible Gaming — BN911",
 ];
 
 const PAGE_SIZE = 6;
@@ -187,11 +188,11 @@ function LobbyContent() {
   const [selectedProvider, setSelectedProvider] = React.useState<string>("");
   const [showAllHot, setShowAllHot] = React.useState(false);
 
-  const [allGames, setAllGames] = React.useState<Game[]>([]);
+  const [allGames, setAllGames] = React.useState<Game[]>(MOCK_GAMES);
   const [filteredGames, setFilteredGames] = React.useState<Game[]>([]);
   const [providers, setProviders] = React.useState<Provider[]>([]);
   const [notices, setNotices] = React.useState<SiteNotice[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(false);
   const [filtering, setFiltering] = React.useState(false);
 
   React.useEffect(() => {
@@ -202,20 +203,21 @@ function LobbyContent() {
 
   React.useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     Promise.all([
-      getGames({ category: "all", page: 1, pageSize: 80 }),
+      getGames({ category: "all", page: 1, pageSize: 50 }),
       getProviders(),
       getSiteNotices(),
     ])
       .then(([gameRes, providerRes, noticeRes]) => {
         if (cancelled) return;
-        setAllGames(gameRes.items);
+        if (gameRes.items.length > 0) {
+          setAllGames(gameRes.items);
+        }
         setProviders(providerRes);
         setNotices(noticeRes.filter((item) => item.isActive));
       })
       .catch(() => {
-        // Keep empty safe fallback
+        // Keep seeded catalog fallback so categories never show 0 games
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -233,20 +235,54 @@ function LobbyContent() {
     Boolean(globalSearch.trim()) ||
     showAllHot;
 
+  const filterGamesLocally = React.useCallback(
+    (source: Game[]) => {
+      const q = globalSearch.trim().toLowerCase();
+      return source.filter((game) => {
+        if (category !== "all") {
+          if (category === "live-casino") {
+            if (game.category !== "live-casino" && game.category !== "casino") {
+              return false;
+            }
+          } else if (game.category !== category) {
+            return false;
+          }
+        }
+        if (selectedProvider && game.providerSlug !== selectedProvider) {
+          return false;
+        }
+        if (
+          q &&
+          !game.title.toLowerCase().includes(q) &&
+          !game.provider.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+    },
+    [category, selectedProvider, globalSearch]
+  );
+
   React.useEffect(() => {
     if (!isFilteredView) {
       setFilteredGames([]);
       return;
     }
 
-    if (showAllHot && category === "all" && !favoritesOnly && !selectedProvider && !globalSearch.trim()) {
+    if (
+      showAllHot &&
+      category === "all" &&
+      !favoritesOnly &&
+      !selectedProvider &&
+      !globalSearch.trim()
+    ) {
       setFilteredGames(allGames);
       setFiltering(false);
       return;
     }
 
     let cancelled = false;
-    setFiltering(true);
 
     if (favoritesOnly) {
       const q = globalSearch.trim().toLowerCase();
@@ -269,21 +305,25 @@ function LobbyContent() {
       return;
     }
 
+    // Immediate local filter so switching tabs feels instant with zero empty flash
+    const localMatched = filterGamesLocally(allGames);
+    setFilteredGames(localMatched);
+    setFiltering(false);
+
     getGames({
       category,
       provider: selectedProvider || undefined,
       search: globalSearch.trim() || undefined,
       page: 1,
-      pageSize: 60,
+      pageSize: 50,
     })
       .then((res) => {
-        if (!cancelled) setFilteredGames(res.items);
+        if (!cancelled && res.items.length > 0) {
+          setFilteredGames(res.items);
+        }
       })
       .catch(() => {
-        if (!cancelled) setFilteredGames([]);
-      })
-      .finally(() => {
-        if (!cancelled) setFiltering(false);
+        // Keep localMatched results
       });
 
     return () => {
@@ -298,6 +338,7 @@ function LobbyContent() {
     globalSearch,
     allGames,
     favorites,
+    filterGamesLocally,
   ]);
 
   const handleSelectCategory = (next: GameCategory) => {
@@ -491,14 +532,14 @@ function LobbyContent() {
         type="button"
         onClick={() => setNoticeBoardOpen(true)}
         aria-label="Open BN911 Notice Board"
-        className="flex w-full items-center gap-2 rounded-full border border-[#10615B] bg-[#042E2D] px-3 py-1.5 text-left transition-colors hover:border-[#F5B82E]/60"
+        className="flex w-full items-center gap-2.5 rounded-full border border-[#10615B] bg-[#042E2D] px-3.5 py-2 text-left transition-colors hover:border-[#F5B82E]/60"
       >
         <Megaphone
           className="h-4 w-4 shrink-0 text-[#F59E0B]"
           aria-hidden="true"
         />
         <div className="relative min-w-0 flex-1 overflow-hidden">
-          <div className="animate-marquee flex items-center gap-8 whitespace-nowrap text-xs font-semibold text-[#F5C451]">
+          <div className="animate-marquee flex items-center gap-10 whitespace-nowrap text-xs font-semibold tracking-wide text-[#F5C451] sm:text-[13px]">
             {[...noticeTexts, ...noticeTexts].map((text, idx) => (
               <span key={idx} className="inline-flex items-center gap-2">
                 <span>{text}</span>
@@ -697,19 +738,17 @@ function LobbyContent() {
                 className="mx-auto mb-2.5 h-8 w-8 text-[#F5B82E]"
                 aria-hidden="true"
               />
-              <p className="text-sm font-bold text-white">
-                কোনো গেম পাওয়া যায়নি
-              </p>
-              <p className="mt-1 text-xs text-[#A7D8D1]">
-                অনুগ্রহ করে অন্য ক্যাটাগরি বা সার্চ কি-ওয়ার্ড ব্যবহার করুন।
+              <p className="text-sm font-bold text-white">No games found</p>
+              <p className="mt-1.5 text-xs text-[#A7D8D1] sm:text-sm">
+                Try another category or clear your search filter.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F5B82E] px-4 py-2 text-xs font-black text-[#042624]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F5B82E] px-5 py-2 text-xs font-black text-[#042624]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>সব গেম দেখুন</span>
+                <span>Show All Games</span>
               </button>
             </div>
           ) : (
@@ -836,10 +875,10 @@ function LobbyContent() {
         </div>
 
         <div className="min-w-0 flex-1 space-y-2.5">
-          <p className="text-[11px] leading-relaxed text-[#E2F5F2]/90">
-            BN911 প্ল্যাটফর্মটি শুধুমাত্র ১৮+ বছর বা তার বেশি বয়সী প্রাপ্তবয়স্কদের
-            জন্য পরিচালিত। সকল BDT ওয়ালেট লেনদেন সার্ভার-ভেরিফাইড ও দায়িত্বশীল
-            গেমিং নীতিমালার আওতাভুক্ত।
+          <p className="text-xs leading-relaxed text-[#E2F5F2]/90 sm:text-sm">
+            BN911 is strictly for adults aged 18 and above. All BDT (৳) wallet
+            transactions are server-verified under strict Responsible Gaming and
+            Fair Play standards.
           </p>
           <div className="flex items-center gap-2.5">
             <Link

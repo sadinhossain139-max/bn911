@@ -72,8 +72,8 @@ export function GameCard({
     toggleFavorite(game.slug);
     toast({
       title: isFavorite
-        ? `${game.title} ফেভারিট থেকে সরানো হয়েছে`
-        : `${game.title} ফেভারিটে যোগ করা হয়েছে`,
+        ? `Removed ${game.title} from Favorites`
+        : `Added ${game.title} to Favorites`,
       variant: "success",
     });
   };
@@ -83,7 +83,7 @@ export function GameCard({
       href={`/game/${game.slug}`}
       onClick={() => addRecentlyPlayed(game.slug)}
       className={cn(
-        "group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#126861]/70 bg-[#042624] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5B82E]/85 hover:shadow-[0_10px_24px_-8px_rgba(245,184,46,0.38)] active:scale-[0.98]",
+        "group relative block aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#147169]/80 bg-[#042624] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5B82E] hover:shadow-[0_10px_24px_-8px_rgba(245,184,46,0.42)] active:scale-[0.98]",
         className
       )}
     >
@@ -102,7 +102,7 @@ export function GameCard({
       {ribbon ? (
         <span
           className={cn(
-            "pointer-events-none absolute -left-6 top-2.5 z-10 w-20 -rotate-45 py-0.5 text-center text-[8px] font-black uppercase tracking-wider shadow-md",
+            "pointer-events-none absolute -left-6 top-2.5 z-10 w-20 -rotate-45 py-0.5 text-center text-[9px] font-black uppercase tracking-wider shadow-md",
             ribbon.classes
           )}
         >
@@ -110,7 +110,7 @@ export function GameCard({
         </span>
       ) : null}
 
-      {/* Top-right crisp white heart toggle */}
+      {/* Top-right favorite heart toggle */}
       <button
         type="button"
         onClick={handleFavoriteClick}
@@ -121,10 +121,8 @@ export function GameCard({
         }
         aria-pressed={isFavorite}
         className={cn(
-          "absolute right-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-95",
-          isFavorite
-            ? "text-rose-500 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
-            : "text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-[#FFD15C]"
+          "absolute right-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/35 backdrop-blur-xs transition-transform hover:scale-110 active:scale-95",
+          isFavorite ? "text-rose-500" : "text-white hover:text-[#FFD15C]"
         )}
       >
         <Heart
@@ -133,31 +131,38 @@ export function GameCard({
         />
       </button>
 
-      {/* Desktop hover play cue */}
-      <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/25 opacity-0 transition-opacity duration-200 group-hover:flex group-hover:opacity-100">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#FFD15C] to-[#F5B82E] text-[#042624] shadow-lg">
-          <Play className="ml-0.5 h-4 w-4 fill-current" />
-        </span>
-      </span>
-
-      {/* Bottom dark vignette + centered title & crisp provider signature */}
+      {/* Bottom gradient scrim + Game Title + Provider + Clear PLAY Button */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/60 to-transparent text-center",
-          variant === "compact" ? "px-1.5 pb-1.5 pt-6" : "px-2 pb-2 pt-8"
+          "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent",
+          variant === "compact" ? "px-1.5 pb-1.5 pt-7" : "px-2 pb-2 pt-9"
         )}
       >
         <h3
           className={cn(
-            "line-clamp-1 font-extrabold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]",
+            "line-clamp-1 text-center font-extrabold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]",
             variant === "compact" ? "text-[11px]" : "text-xs sm:text-[13px]"
           )}
         >
           {game.title}
         </h3>
-        <p className="mt-0.5 truncate text-[9.5px] font-black uppercase tracking-wider text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+        <p className="mt-0.5 truncate text-center text-[10px] font-bold uppercase tracking-wide text-[#A7D8D1]">
           {game.provider}
         </p>
+
+        <div className="mt-1.5 flex justify-center">
+          <span
+            className={cn(
+              "inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-b from-[#FFE066] via-[#F5C02E] to-[#E59E0B] font-black uppercase tracking-wide text-[#1F2937] shadow-sm transition-transform group-hover:scale-105",
+              variant === "compact"
+                ? "px-2.5 py-0.5 text-[9.5px]"
+                : "px-3.5 py-1 text-[10.5px]"
+            )}
+          >
+            <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+            <span>Play</span>
+          </span>
+        </div>
       </div>
     </Link>
   );

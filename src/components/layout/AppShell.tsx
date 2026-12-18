@@ -3,7 +3,6 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 
-import { AIAssistantWidget } from "@/components/ai/AIAssistantWidget";
 import { Footer } from "@/components/layout/Footer";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -11,7 +10,6 @@ import { TopBar } from "@/components/layout/TopBar";
 import { AppDownloadModal } from "@/components/lobby/AppDownloadModal";
 import { AppDownloadStrip } from "@/components/lobby/AppDownloadStrip";
 import { NoticeBoardModal } from "@/components/lobby/NoticeBoardModal";
-import { NotificationSystemOverlay } from "@/components/lobby/NotificationSystemOverlay";
 import { SurpriseBonusFab } from "@/components/lobby/SurpriseBonusFab";
 import { RewardCenterModal } from "@/components/rewards/RewardCenterModal";
 import { Toaster } from "@/components/ui/toast";
@@ -195,15 +193,12 @@ export function AppShell({ children }: AppShellProps) {
       {!isRgRoute ? (
         <>
           <NoticeBoardModal />
-          <NotificationSystemOverlay />
           {!isDedicatedSubpage ? <SurpriseBonusFab /> : null}
           <RewardCenterModal />
         </>
       ) : null}
 
       <Toaster />
-
-      {!isDedicatedSubpage ? <AIAssistantWidget /> : null}
     </div>
   );
 }
