@@ -190,7 +190,7 @@ export interface UserProfile {
   username: string;
   displayName: string;
   email: string | null;
-  phone: string;
+  phone: string | null;
   vipTier: VipTierName;
   vipProgressPercent: number;
   totalWageredBDT: number;
@@ -470,8 +470,29 @@ export interface VerificationSendResponse {
   channel: "phone" | "email";
   targetMasked: string;
   expiresInSeconds: number;
+  resendCooldownSeconds?: number;
+  deliveredVia?: "resend" | "internal";
   message: string;
   devCode?: string | null;
+}
+
+export interface ForgotPasswordSendResponse {
+  emailMasked: string;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+  deliveredVia: "resend" | "internal";
+  message: string;
+  devCode?: string | null;
+}
+
+export interface ForgotPasswordVerifyResponse {
+  resetToken: string;
+  expiresInSeconds: number;
+  message: string;
+}
+
+export interface ForgotPasswordResetResponse {
+  message: string;
 }
 
 export interface PersonalReportDailyRow {

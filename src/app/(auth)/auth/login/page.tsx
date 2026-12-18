@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Eye, EyeOff, Loader2, Lock, Phone } from "lucide-react";
 
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { AssetImage } from "@/components/common/AssetImage";
 import { toast } from "@/components/ui/toast";
 import { IS_LIVE_API, login } from "@/lib/api";
@@ -20,7 +21,7 @@ interface LoginErrors {
 function validateIdentifier(raw: string): string | undefined {
   const value = raw.trim();
   if (!value) {
-    return "আপনার মোবাইল নম্বর (017XXXXXXXX) বা ইউজার আইডি লিখুন।";
+    return "Please enter your phone number, email, or account ID.";
   }
 
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -30,7 +31,7 @@ function validateIdentifier(raw: string): string | undefined {
   const isUsername = /^[a-zA-Z0-9_]{3,24}$/.test(value);
 
   if (!isEmail && !isBdMobile && !isAccountNumber && !isUsername) {
-    return "সঠিক মোবাইল নম্বর (017XXXXXXXX), ইউজার আইডি (911XXXXX), বা ইউজারনেম দিন।";
+    return "Enter a valid phone number (017XXXXXXXX), email, account ID, or username.";
   }
   return undefined;
 }
@@ -49,24 +50,6 @@ export default function LoginPage() {
   const [rememberDevice, setRememberDevice] = React.useState(true);
   const [errors, setErrors] = React.useState<LoginErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
-
-  const handleForgotPassword = () => {
-    toast({
-      title: "পাসওয়ার্ড রিকভারি",
-      description:
-        "পাসওয়ার্ড রিসেট করতে আমাদের ২৪/৭ লাইভ সাপোর্টে যোগাযোগ করুন।",
-      variant: "info",
-    });
-  };
-
-  const handleSocialNotice = (provider: "Facebook" | "Google") => {
-    toast({
-      title: `${provider} Login`,
-      description:
-        "দ্রুত ও নিরাপদ অ্যাক্সেসের জন্য আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।",
-      variant: "info",
-    });
-  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -316,13 +299,12 @@ export default function LoginPage() {
             <span>Remember</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleForgotPassword}
+          <Link
+            href="/auth/forgot-password"
             className="text-sm font-bold text-[#F5C42E] transition-colors hover:text-[#FFE066]"
           >
             Forgot password?
-          </button>
+          </Link>
         </div>
 
         {/* Golden Full-Width Login Button */}
@@ -342,54 +324,17 @@ export default function LoginPage() {
         </button>
       </form>
 
-      {/* Or Connect With Divider + Social Icons */}
+      {/* Or Continue With Google */}
       <div className="space-y-4 pt-1">
         <div className="flex items-center gap-3">
           <span className="h-px flex-1 bg-white/25" aria-hidden="true" />
           <span className="text-xs font-bold tracking-wide text-white/90">
-            Or Connect With
+            Or Continue With
           </span>
           <span className="h-px flex-1 bg-white/25" aria-hidden="true" />
         </div>
 
-        <div className="flex items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => handleSocialNotice("Facebook")}
-            aria-label="Connect with Facebook"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#3B5998] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
-              <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z" />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSocialNotice("Google")}
-            aria-label="Connect with Google"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2.1 3v2.5h3.4c2-1.8 3-4.5 3-7.3z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.4-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.8v2.6C4.5 19.8 8 22 12 22z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8V7.6H2.8C2.1 9 1.8 10.5 1.8 12s.3 3 1 4.4l3.5-2.6z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 6c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 3 14.8 2 12 2 8 2 4.5 4.2 2.8 7.6l3.5 2.6C7.1 7.8 9.4 6 12 6z"
-              />
-            </svg>
-          </button>
-        </div>
+        <GoogleSignInButton mode="login" />
       </div>
     </div>
   );

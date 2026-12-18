@@ -62,8 +62,18 @@ export default function SecurityCenterPage() {
   const [otpTarget, setOtpTarget] = React.useState("");
   const [otpCode, setOtpCode] = React.useState("");
   const [otpSentMsg, setOtpSentMsg] = React.useState<string | null>(null);
+  const [otpError, setOtpError] = React.useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = React.useState(0);
   const [sendingOtp, setSendingOtp] = React.useState(false);
   const [confirmingOtp, setConfirmingOtp] = React.useState(false);
+
+  React.useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
 
   React.useEffect(() => {
     if (IS_LIVE_API && !isAuthenticated) return;
@@ -108,28 +118,35 @@ export default function SecurityCenterPage() {
     );
     setOtpCode("");
     setOtpSentMsg(null);
+    setOtpError(null);
+    setOtpCooldown(0);
   };
 
   const handleSendOtp = async () => {
-    if (!otpModalChannel) return;
+    if (!otpModalChannel || otpCooldown > 0) return;
+    setOtpError(null);
     setSendingOtp(true);
     try {
       const res = await sendVerificationCode({
         channel: otpModalChannel,
         target: otpTarget.trim() || undefined,
       });
+      setOtpCooldown(res.resendCooldownSeconds ?? 60);
       setOtpSentMsg(
-        res.devCode ? `${res.message} (কোড: ${res.devCode})` : res.message
+        res.devCode ? `${res.message} (Dev OTP: ${res.devCode})` : res.message
       );
       toast({
-        title: "OTP পাঠানো হয়েছে",
-        description: res.devCode ? `কোড: ${res.devCode}` : res.message,
+        title: "Verification Code Sent",
+        description: res.devCode ? `Dev OTP: ${res.devCode}` : res.message,
         variant: "success",
       });
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unable to send OTP. Please try again.";
+      setOtpError(message);
       toast({
-        title: "OTP পাঠানো যায়নি",
-        description: err instanceof Error ? err.message : "আবার চেষ্টা করুন।",
+        title: "Could Not Send OTP",
+        description: message,
         variant: "danger",
       });
     } finally {
@@ -140,6 +157,7 @@ export default function SecurityCenterPage() {
   const handleConfirmOtp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!otpModalChannel) return;
+    setOtpError(null);
     setConfirmingOtp(true);
     try {
       const updated = await confirmVerificationCode({
@@ -148,11 +166,21 @@ export default function SecurityCenterPage() {
       });
       setUser(updated);
       setOtpModalChannel(null);
-      toast({ title: "ভেরিফিকেশন সম্পন্ন!", variant: "success" });
-    } catch (err) {
       toast({
-        title: "ভুল কোড",
-        description: err instanceof Error ? err.message : "আবার চেষ্টা করুন।",
+        title:
+          otpModalChannel === "email"
+            ? "Email Verified"
+            : "Phone Number Verified",
+        description: "Your security score has been updated.",
+        variant: "success",
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Invalid verification code.";
+      setOtpError(message);
+      toast({
+        title: "Verification Failed",
+        description: message,
         variant: "danger",
       });
     } finally {
@@ -569,19 +597,28 @@ export default function SecurityCenterPage() {
         onClose={() => setOtpModalChannel(null)}
         title={
           otpModalChannel === "phone"
-            ? "মোবাইল নম্বর ভেরিফিকেশন"
-            : "ইমেইল ভেরিফিকেশন"
+            ? "Phone Verification"
+            : "Email Verification"
         }
       >
         <form onSubmit={handleConfirmOtp} className="space-y-3">
+          <p className="text-xs text-slate-600">
+            {otpModalChannel === "email"
+              ? "Enter your email address to receive a 6-digit verification code via email. Verified emails can also be used for password recovery."
+              : "Enter your Bangladesh mobile number to receive a 6-digit verification code."}
+          </p>
+
           <div className="flex gap-2">
             <Input
               type={otpModalChannel === "email" ? "email" : "tel"}
               value={otpTarget}
-              onChange={(e) => setOtpTarget(e.target.value)}
+              onChange={(e) => {
+                setOtpTarget(e.target.value);
+                if (otpError) setOtpError(null);
+              }}
               placeholder={
                 otpModalChannel === "email"
-                  ? "example@email.com"
+                  ? "you@example.com"
                   : "017XXXXXXXX"
               }
               required
@@ -589,29 +626,44 @@ export default function SecurityCenterPage() {
             <Button
               type="button"
               variant="outline"
-              disabled={sendingOtp}
+              disabled={sendingOtp || otpCooldown > 0}
               onClick={() => void handleSendOtp()}
+              className="shrink-0"
             >
-              {sendingOtp ? "..." : "Send OTP"}
+              {sendingOtp
+                ? "Sending..."
+                : otpCooldown > 0
+                  ? `${otpCooldown}s`
+                  : "Send OTP"}
             </Button>
           </div>
 
           {otpSentMsg ? (
-            <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-900">
+            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
               {otpSentMsg}
+            </p>
+          ) : null}
+
+          {otpError ? (
+            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              {otpError}
             </p>
           ) : null}
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              OTP কোড
+              6-Digit OTP Code
             </label>
             <Input
               type="text"
               inputMode="numeric"
+              maxLength={6}
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
-              placeholder="৬ ডিজিটের কোড লিখুন"
+              onChange={(e) => {
+                setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                if (otpError) setOtpError(null);
+              }}
+              placeholder="Enter 6-digit code"
               required
             />
           </div>
@@ -622,10 +674,10 @@ export default function SecurityCenterPage() {
               variant="outline"
               onClick={() => setOtpModalChannel(null)}
             >
-              বাতিল
+              Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={confirmingOtp}>
-              {confirmingOtp ? "যাচাই হচ্ছে..." : "ভেরিফাই করুন"}
+              {confirmingOtp ? "Verifying..." : "Verify"}
             </Button>
           </div>
         </form>

@@ -12,6 +12,9 @@ import type {
   DailyCheckInClaimResult,
   DailyCheckInStatus,
   EWalletListResponse,
+  ForgotPasswordResetResponse,
+  ForgotPasswordSendResponse,
+  ForgotPasswordVerifyResponse,
   Game,
   GameCategory,
   GameSession,
@@ -94,6 +97,45 @@ export async function getMe(): Promise<UserProfile | null> {
     return live.liveGetMe();
   }
   return mock.mockGetMe();
+}
+
+export async function googleLogin(payload: {
+  idToken: string;
+  referralCode?: string;
+  isAdultConfirmed?: boolean;
+}): Promise<UserProfile> {
+  if (IS_LIVE_API) {
+    const res = await live.liveGoogleLogin(payload);
+    return res.user;
+  }
+  return mock.mockGoogleLogin(payload);
+}
+
+export async function forgotPasswordSend(
+  identifier: string
+): Promise<ForgotPasswordSendResponse> {
+  return IS_LIVE_API
+    ? live.liveForgotPasswordSend(identifier)
+    : mock.mockForgotPasswordSend(identifier);
+}
+
+export async function forgotPasswordVerify(payload: {
+  identifier: string;
+  code: string;
+}): Promise<ForgotPasswordVerifyResponse> {
+  return IS_LIVE_API
+    ? live.liveForgotPasswordVerify(payload)
+    : mock.mockForgotPasswordVerify(payload);
+}
+
+export async function forgotPasswordReset(payload: {
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<ForgotPasswordResetResponse> {
+  return IS_LIVE_API
+    ? live.liveForgotPasswordReset(payload)
+    : mock.mockForgotPasswordReset(payload);
 }
 
 export async function getGames(params?: {

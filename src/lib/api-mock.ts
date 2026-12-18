@@ -28,6 +28,9 @@ import type {
   DailyCheckInClaimResult,
   DailyCheckInStatus,
   EWalletListResponse,
+  ForgotPasswordResetResponse,
+  ForgotPasswordSendResponse,
+  ForgotPasswordVerifyResponse,
   Game,
   GameCategory,
   GameSession,
@@ -2322,3 +2325,108 @@ export async function claimDailyCheckIn(): Promise<DailyCheckInClaimResult> {
     status: updatedStatus,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Google Sign-In & Forgot Password OTP (Offline Mock Mirror)
+// ---------------------------------------------------------------------------
+
+let mockForgotOtp: { code: string; identifier: string; expiresAt: number } | null = null;
+let mockResetToken: { token: string; expiresAt: number } | null = null;
+
+export async function mockGoogleLogin(payload?: {
+  idToken?: string;
+  referralCode?: string;
+}): Promise<UserProfile> {
+  await simulateLatency(180, 320);
+  const accountNumber = mockProfileState.accountNumber || `911${Math.floor(10000 + Math.random() * 90000)}`;
+  mockProfileState = {
+    ...mockProfileState,
+    id: mockProfileState.id || `usr_${accountNumber}`,
+    username: mockProfileState.username || `BN${accountNumber}`,
+    displayName: mockProfileState.displayName || "BN911 Google Player",
+    email: mockProfileState.email || "player@bn911.com",
+    googleAccount: mockProfileState.email || "player@bn911.com",
+    emailVerified: true,
+    isAgeVerified: true,
+    referralCode: mockProfileState.referralCode || payload?.referralCode || "BN911VIP",
+    accountNumber,
+  };
+  return { ...mockProfileState };
+}
+
+export async function mockForgotPasswordSend(
+  identifier: string
+): Promise<ForgotPasswordSendResponse> {
+  await simulateLatency(180, 320);
+  const cleaned = identifier.trim();
+  if (!cleaned) {
+    throw new Error("Please enter your email, phone, or username.");
+  }
+  const email = cleaned.includes("@")
+    ? cleaned.toLowerCase()
+    : mockProfileState.email || "player@bn911.com";
+  const [local, domain] = email.split("@");
+  const masked = `${(local || "pl").slice(0, 2)}***@${domain || "bn911.com"}`;
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  mockForgotOtp = {
+    code,
+    identifier: cleaned.toLowerCase(),
+    expiresAt: Date.now() + 300_000,
+  };
+  return {
+    emailMasked: masked,
+    expiresInSeconds: 300,
+    resendCooldownSeconds: 60,
+    deliveredVia: "internal",
+    message: `A 6-digit password reset code has been prepared for ${masked}.`,
+    devCode: code,
+  };
+}
+
+export async function mockForgotPasswordVerify(payload: {
+  identifier: string;
+  code: string;
+}): Promise<ForgotPasswordVerifyResponse> {
+  await simulateLatency(140, 240);
+  if (
+    !mockForgotOtp ||
+    Date.now() > mockForgotOtp.expiresAt ||
+    mockForgotOtp.code !== payload.code.trim()
+  ) {
+    throw new Error("Invalid or expired verification code. Please try again.");
+  }
+  mockForgotOtp = null;
+  const token = `mock_reset_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  mockResetToken = { token, expiresAt: Date.now() + 600_000 };
+  return {
+    resetToken: token,
+    expiresInSeconds: 600,
+    message: "OTP verified. You may now set a new login password.",
+  };
+}
+
+export async function mockForgotPasswordReset(payload: {
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<ForgotPasswordResetResponse> {
+  await simulateLatency(160, 260);
+  if (
+    !mockResetToken ||
+    Date.now() > mockResetToken.expiresAt ||
+    mockResetToken.token !== payload.resetToken.trim()
+  ) {
+    throw new Error("Reset session expired. Please request a new OTP.");
+  }
+  if (payload.newPassword.length < 6) {
+    throw new Error("Password must be at least 6 characters.");
+  }
+  if (payload.newPassword !== payload.confirmPassword) {
+    throw new Error("Passwords do not match.");
+  }
+  mockResetToken = null;
+  return {
+    message: "Password has been reset successfully. You can now sign in.",
+  };
+}
+

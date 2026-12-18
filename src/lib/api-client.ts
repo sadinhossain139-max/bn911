@@ -9,6 +9,9 @@ import type {
   DailyCheckInClaimResult,
   DailyCheckInStatus,
   EWalletListResponse,
+  ForgotPasswordResetResponse,
+  ForgotPasswordSendResponse,
+  ForgotPasswordVerifyResponse,
   Game,
   GameCategory,
   GameSession,
@@ -279,6 +282,62 @@ export async function liveLogout(): Promise<void> {
 
 export async function liveGetMe(): Promise<UserProfile> {
   return apiRequest<UserProfile>("/api/v1/auth/me", { auth: true });
+}
+
+export async function liveGoogleLogin(payload: {
+  idToken: string;
+  referralCode?: string;
+  isAdultConfirmed?: boolean;
+}): Promise<LiveAuthResponse> {
+  const res = await apiRequest<LiveAuthResponse>("/api/v1/auth/google", {
+    method: "POST",
+    body: {
+      idToken: payload.idToken,
+      referralCode: payload.referralCode || undefined,
+      isAdultConfirmed: payload.isAdultConfirmed ?? true,
+    },
+  });
+  storeAuthTokens(res.access_token, res.refresh_token);
+  return res;
+}
+
+export async function liveForgotPasswordSend(
+  identifier: string
+): Promise<ForgotPasswordSendResponse> {
+  return apiRequest<ForgotPasswordSendResponse>(
+    "/api/v1/auth/forgot-password/send",
+    {
+      method: "POST",
+      body: { identifier },
+    }
+  );
+}
+
+export async function liveForgotPasswordVerify(payload: {
+  identifier: string;
+  code: string;
+}): Promise<ForgotPasswordVerifyResponse> {
+  return apiRequest<ForgotPasswordVerifyResponse>(
+    "/api/v1/auth/forgot-password/verify",
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
+export async function liveForgotPasswordReset(payload: {
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<ForgotPasswordResetResponse> {
+  return apiRequest<ForgotPasswordResetResponse>(
+    "/api/v1/auth/forgot-password/reset",
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
